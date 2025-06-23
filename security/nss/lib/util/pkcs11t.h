@@ -3015,4 +3015,7 @@ typedef CK_ULONG CK_ML_KEM_PARAMETER_SET_TYPE;
 /* undo packing */
 #include "pkcs11u.h"
 
+/* QUBIP Specific defines */
+#include "pkcs11qubip.h"
+
 #endif
