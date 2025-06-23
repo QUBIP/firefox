@@ -78,8 +78,12 @@ const getElementByPathOrFalse = (obj, pathString) => {
 
 const getMLDSASecurityLevel = signatureName => {
   switch (signatureName) {
+    case "ML-DSA-44":
+      return "Level 2 (NIST)";
     case "ML-DSA-65":
       return "Level 3 (NIST)";
+    case "ML-DSA-87":
+      return "Level 5 (NIST)";
     default:
       return null;
   }

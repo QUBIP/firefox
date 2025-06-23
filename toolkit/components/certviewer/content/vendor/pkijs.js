@@ -8739,9 +8739,17 @@ class PublicKeyInfo extends PkiObject {
                         }
                     }
                     break;
+                case "2.16.840.1.101.3.4.3.17":
+                    /* Already a bitstring */
+                    this._parsedKey = new MLDSAPublicKey({ rhoT1: this.subjectPublicKey, alg: "ML-DSA-44" });
+                    break;
                 case "2.16.840.1.101.3.4.3.18":
                     /* Already a bitstring */
                     this._parsedKey = new MLDSAPublicKey({ rhoT1: this.subjectPublicKey, alg: "ML-DSA-65" });
+                    break;
+                case "2.16.840.1.101.3.4.3.19":
+                    /* Already a bitstring */
+                    this._parsedKey = new MLDSAPublicKey({ rhoT1: this.subjectPublicKey, alg: "ML-DSA-87" });
                     break;
             }
             this._parsedKey || (this._parsedKey = null);
@@ -8810,8 +8818,14 @@ class PublicKeyInfo extends PkiObject {
             case "1.2.840.113549.1.1.1":
                 jwk.kty = "RSA";
                 break;
+            case "2.16.840.1.101.3.4.3.17":
+                jwk.kty = "ML-DSA-44";
+                break;
             case "2.16.840.1.101.3.4.3.18":
                 jwk.kty = "ML-DSA-65";
+                break;
+            case "2.16.840.1.101.3.4.3.19":
+                jwk.kty = "ML-DSA-87";
                 break;
         }
         const publicKeyJWK = this.parsedKey.toJSON();
@@ -8835,10 +8849,24 @@ class PublicKeyInfo extends PkiObject {
                         algorithmParams: new Null()
                     });
                     break;
+                case "ML-DSA-44":
+                    this.parsedKey = new MLDSAPublicKey({ json });
+                    this.algorithm = new AlgorithmIdentifier({
+                        algorithmId: "2.16.840.1.101.3.4.3.17",
+                        algorithmParams: new Null()
+                    });
+                    break;
                 case "ML-DSA-65":
                     this.parsedKey = new MLDSAPublicKey({ json });
                     this.algorithm = new AlgorithmIdentifier({
                         algorithmId: "2.16.840.1.101.3.4.3.18",
+                        algorithmParams: new Null()
+                    });
+                    break;
+                case "ML-DSA-87":
+                    this.parsedKey = new MLDSAPublicKey({ json });
+                    this.algorithm = new AlgorithmIdentifier({
+                        algorithmId: "2.16.840.1.101.3.4.3.19",
                         algorithmParams: new Null()
                     });
                     break;

@@ -247,7 +247,7 @@ typedef struct {
 #define MAX_DTLS_SRTP_CIPHER_SUITES 4
 
 /* MAX_SIGNATURE_SCHEMES allows for all the values we support. */
-#define MAX_SIGNATURE_SCHEMES 18
+#define MAX_SIGNATURE_SCHEMES 19
 
 #define MAX_SUPPORTED_CERTIFICATE_COMPRESSION_ALGS 32
 
