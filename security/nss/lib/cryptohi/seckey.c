@@ -2360,6 +2360,7 @@ SECKEY_ImportDERPublicKey(const SECItem *derKey, CK_KEY_TYPE type)
             pubk->keyType = dhKey;
             break;
         case CKK_ML_DSA:
+        case CKK_NISEC_ML_DSA:
             pubk->keyType = mldsaKey;
             /* ml_dsa has no derencoding */
             pubk->u.mldsa.publicValue = newDerKey;

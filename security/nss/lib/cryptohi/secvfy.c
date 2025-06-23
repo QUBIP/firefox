@@ -408,7 +408,12 @@ sec_GetCombinedMech(SECOidTag encalg, SECOidTag hashalg)
         case SEC_OID_ML_DSA_87:
             /* make sure the hashAlg is rational */
             if ((hashalg == SEC_OID_UNKNOWN) || (hashalg == encalg)) {
+#ifndef DISABLE_QUBIP_CHANGES
+                /* Impl. limitation. Override with vendor-defined CKM_* */
+                return CKM_NISEC_ML_DSA;
+#else
                 return CKM_ML_DSA;
+#endif
             }
             break;
         default:
