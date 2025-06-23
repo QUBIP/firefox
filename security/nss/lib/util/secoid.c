@@ -687,6 +687,9 @@ CONST_OID mlDsa87[] = { DSA2, 19 };
 #define FAKE_SUPPORTED_CERT_EXTENSION UNSUPPORTED_CERT_EXTENSION
 #endif
 
+/* Include QUBIP specific OID definitions */
+#include "secoid_qubip.c"
+
 /*
  * NOTE: the order of these entries must mach the SECOidTag enum in secoidt.h!
  */
