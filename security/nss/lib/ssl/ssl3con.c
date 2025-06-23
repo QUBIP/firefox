@@ -191,6 +191,7 @@ static ssl3CipherSuiteCfg cipherSuites[ssl_V3_SUITES_IMPLEMENTED] = {
  * cipher suites just for consistency.
  */
 static const SSLSignatureScheme defaultSignatureSchemes[] = {
+    ssl_sig_mldsa65,
     ssl_sig_ecdsa_secp256r1_sha256,
     ssl_sig_ecdsa_secp384r1_sha384,
     ssl_sig_ecdsa_secp521r1_sha512,
@@ -363,6 +364,7 @@ static const CK_MECHANISM_TYPE auth_alg_defs[] = {
     CKM_RSA_PKCS,          /* ssl_auth_rsa_sign */
     CKM_RSA_PKCS_PSS,      /* ssl_auth_rsa_pss */
     CKM_NSS_HKDF_SHA256,   /* ssl_auth_psk (just check for HKDF) */
+    CKM_ML_DSA,            /* ssl_auth_mldsa */
     CKM_INVALID_MECHANISM  /* ssl_auth_tls13_any */
 };
 PR_STATIC_ASSERT(PR_ARRAY_SIZE(auth_alg_defs) == ssl_auth_size);
@@ -760,7 +762,8 @@ static PRBool
 ssl_HasCert(const sslSocket *ss, PRUint16 maxVersion, SSLAuthType authType)
 {
     PRCList *cursor;
-    if (authType == ssl_auth_null || authType == ssl_auth_psk || authType == ssl_auth_tls13_any) {
+    if (authType == ssl_auth_null || authType == ssl_auth_psk ||
+        authType == ssl_auth_tls13_any || authType == ssl_auth_mldsa) {
         return PR_TRUE;
     }
     for (cursor = PR_NEXT_LINK(&ss->serverCerts);
@@ -1386,66 +1389,90 @@ ssl_VerifySignedHashesWithPubKey(sslSocket *ss, SECKEYPublicKey *key,
 
     PRINT_BUF(60, (NULL, "check signed hashes", buf->data, buf->len));
 
-    hashAlg = ssl3_HashTypeToOID(hash->hashAlg);
-    switch (SECKEY_GetPublicKeyType(key)) {
-        case rsaKey:
-            encAlg = SEC_OID_PKCS1_RSA_ENCRYPTION;
-            hashItem.data = hash->u.raw;
-            hashItem.len = hash->len;
-            if (scheme == ssl_sig_none) {
-                scheme = ssl_sig_rsa_pkcs1_sha1md5;
-            }
-            break;
-        case dsaKey:
-            encAlg = SEC_OID_ANSIX9_DSA_SIGNATURE;
-            /* ssl_hash_none is used to specify the MD5/SHA1 concatenated hash.
-             * In that case, we use just the SHA1 part. */
-            if (hash->hashAlg == ssl_hash_none) {
-                hashItem.data = hash->u.s.sha;
-                hashItem.len = sizeof(hash->u.s.sha);
-            } else {
+    if (hash->hashAlg == ssl_hash_none && hash->len > 64) {
+        // we did a horrible horrible hack
+        void **hack = (void**) &(hash->u.raw);
+        unsigned char *cpy;
+
+        cpy = PORT_ArenaAlloc(key->arena, hash->len);
+        PORT_Memcpy(cpy, *hack, hash->len);
+        PORT_ZFree(*hack, hash->len);
+        *hack = NULL;
+
+        switch (scheme) {
+            case ssl_sig_mldsa65:
+                encAlg = SEC_OID_MLDSA_65_SIGNATURE;
+                break;
+            default:
+                PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
+                goto loser;
+        }
+
+        hashItem.data = cpy;
+        hashItem.len = hash->len;
+        hashAlg = SEC_OID_UNKNOWN;
+    } else {
+        hashAlg = ssl3_HashTypeToOID(hash->hashAlg);
+        switch (SECKEY_GetPublicKeyType(key)) {
+            case rsaKey:
+                encAlg = SEC_OID_PKCS1_RSA_ENCRYPTION;
                 hashItem.data = hash->u.raw;
                 hashItem.len = hash->len;
-            }
-            /* Allow DER encoded DSA signatures in SSL 3.0 */
-            if (ss->ssl3.prSpec->version > SSL_LIBRARY_VERSION_3_0 ||
-                buf->len != SECKEY_SignatureLen(key)) {
-                signature = DSAU_DecodeDerSigToLen(buf, SECKEY_SignatureLen(key));
-                if (!signature) {
-                    PORT_SetError(SSL_ERROR_BAD_HANDSHAKE_HASH_VALUE);
-                    goto loser;
+                if (scheme == ssl_sig_none) {
+                    scheme = ssl_sig_rsa_pkcs1_sha1md5;
                 }
-                buf = signature;
-            }
-            if (scheme == ssl_sig_none) {
-                scheme = ssl_sig_dsa_sha1;
-            }
-            break;
+                break;
+            case dsaKey:
+                encAlg = SEC_OID_ANSIX9_DSA_SIGNATURE;
+                /* ssl_hash_none is used to specify the MD5/SHA1 concatenated hash.
+                * In that case, we use just the SHA1 part. */
+                if (hash->hashAlg == ssl_hash_none) {
+                    hashItem.data = hash->u.s.sha;
+                    hashItem.len = sizeof(hash->u.s.sha);
+                } else {
+                    hashItem.data = hash->u.raw;
+                    hashItem.len = hash->len;
+                }
+                /* Allow DER encoded DSA signatures in SSL 3.0 */
+                if (ss->ssl3.prSpec->version > SSL_LIBRARY_VERSION_3_0 ||
+                    buf->len != SECKEY_SignatureLen(key)) {
+                    signature = DSAU_DecodeDerSigToLen(buf, SECKEY_SignatureLen(key));
+                    if (!signature) {
+                        PORT_SetError(SSL_ERROR_BAD_HANDSHAKE_HASH_VALUE);
+                        goto loser;
+                    }
+                    buf = signature;
+                }
+                if (scheme == ssl_sig_none) {
+                    scheme = ssl_sig_dsa_sha1;
+                }
+                break;
 
-        case ecKey:
-            encAlg = SEC_OID_ANSIX962_EC_PUBLIC_KEY;
-            /* ssl_hash_none is used to specify the MD5/SHA1 concatenated hash.
-             * In that case, we use just the SHA1 part.
-             * ECDSA signatures always encode the integers r and s using ASN.1
-             * (unlike DSA where ASN.1 encoding is used with TLS but not with
-             * SSL3). So we can use VFY_VerifyDigestDirect for ECDSA.
-             */
-            if (hash->hashAlg == ssl_hash_none) {
-                hashAlg = SEC_OID_SHA1;
-                hashItem.data = hash->u.s.sha;
-                hashItem.len = sizeof(hash->u.s.sha);
-            } else {
-                hashItem.data = hash->u.raw;
-                hashItem.len = hash->len;
-            }
-            if (scheme == ssl_sig_none) {
-                scheme = ssl_sig_ecdsa_sha1;
-            }
-            break;
+            case ecKey:
+                encAlg = SEC_OID_ANSIX962_EC_PUBLIC_KEY;
+                /* ssl_hash_none is used to specify the MD5/SHA1 concatenated hash.
+                * In that case, we use just the SHA1 part.
+                * ECDSA signatures always encode the integers r and s using ASN.1
+                * (unlike DSA where ASN.1 encoding is used with TLS but not with
+                * SSL3). So we can use VFY_VerifyDigestDirect for ECDSA.
+                */
+                if (hash->hashAlg == ssl_hash_none) {
+                    hashAlg = SEC_OID_SHA1;
+                    hashItem.data = hash->u.s.sha;
+                    hashItem.len = sizeof(hash->u.s.sha);
+                } else {
+                    hashItem.data = hash->u.raw;
+                    hashItem.len = hash->len;
+                }
+                if (scheme == ssl_sig_none) {
+                    scheme = ssl_sig_ecdsa_sha1;
+                }
+                break;
 
-        default:
-            PORT_SetError(SEC_ERROR_UNSUPPORTED_KEYALG);
-            goto loser;
+            default:
+                PORT_SetError(SEC_ERROR_UNSUPPORTED_KEYALG);
+                goto loser;
+        }
     }
 
     PRINT_BUF(60, (NULL, "hash(es) to be verified",
@@ -4407,6 +4434,7 @@ ssl_SignatureSchemeToHashType(SSLSignatureScheme scheme)
         case ssl_sig_none:
         case ssl_sig_ed25519:
         case ssl_sig_ed448:
+        case ssl_sig_mldsa65:
             break;
     }
     PORT_Assert(0);
@@ -4416,7 +4444,12 @@ ssl_SignatureSchemeToHashType(SSLSignatureScheme scheme)
 static PRBool
 ssl_SignatureSchemeMatchesSpkiOid(SSLSignatureScheme scheme, SECOidTag spkiOid)
 {
-    SECOidTag authOid = ssl3_AuthTypeToOID(ssl_SignatureSchemeToAuthType(scheme));
+    if (scheme == ssl_sig_mldsa65) {
+        return PR_TRUE;
+    }
+
+    SSLAuthType schemeAT = ssl_SignatureSchemeToAuthType(scheme);
+    SECOidTag authOid = ssl3_AuthTypeToOID(schemeAT);
 
     if (spkiOid == authOid) {
         return PR_TRUE;
@@ -4455,7 +4488,8 @@ ssl_SignatureSchemeValid(SSLSignatureScheme scheme, SECOidTag spkiOid,
         }
         /* With TLS 1.3, EC keys should have been selected based on calling
          * ssl_SignatureSchemeFromSpki(), reject them otherwise. */
-        return spkiOid != SEC_OID_ANSIX962_EC_PUBLIC_KEY;
+        PRBool ret = spkiOid != SEC_OID_ANSIX962_EC_PUBLIC_KEY;
+        return ret;
     }
     return PR_TRUE;
 }
@@ -4677,6 +4711,10 @@ ssl_IsSupportedSignatureScheme(SSLSignatureScheme scheme)
             return ssl_SchemePolicyOK(scheme, kSSLSigSchemePolicy);
             break;
 
+        case ssl_sig_mldsa65:
+            return PR_TRUE;
+            break;
+
         case ssl_sig_rsa_pkcs1_sha1md5:
         case ssl_sig_none:
         case ssl_sig_ed25519:
@@ -4779,6 +4817,8 @@ ssl_SignatureSchemeToAuthType(SSLSignatureScheme scheme)
         case ssl_sig_dsa_sha384:
         case ssl_sig_dsa_sha512:
             return ssl_auth_dsa;
+        case ssl_sig_mldsa65:
+            return ssl_auth_mldsa;
 
         default:
             PORT_Assert(0);
@@ -11702,6 +11742,11 @@ ssl_SetAuthKeyBits(sslSocket *ss, const SECKEYPublicKey *pubKey)
                  * only support curves we like. */
                 minKey = ss->sec.authKeyBits;
             }
+            break;
+
+        case mldsaKey:
+            /* Assume we only support mldsa keys we like */
+            minKey = ss->sec.authKeyBits;
             break;
 
         default:

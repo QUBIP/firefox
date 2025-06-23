@@ -722,6 +722,9 @@ nsCString getSignatureName(uint32_t aSignatureScheme) {
     case ssl_sig_rsa_pkcs1_sha1md5:
       signatureName = "RSA-PKCS1-SHA1MD5"_ns;
       break;
+    case ssl_sig_mldsa65:
+      signatureName = "ML-DSA-65"_ns;
+      break;
     // All other groups are not enabled in Firefox. See sEnabledSignatureSchemes
     // in nsNSSIOLayer.cpp.
     default:
@@ -1060,6 +1063,11 @@ void HandshakeCallback(PRFileDesc* fd, void* client_data) {
         case ssl_auth_ecdsa:
           glean::ssl::auth_ecdsa_curve_full.AccumulateSingleSample(
               ECCCurve(channelInfo.authKeyBits));
+          break;
+        case ssl_auth_mldsa:
+          /* TODO: add auth_mldsa_key_size_full in ssl/metrics.yaml
+          glean::ssl::auth_mldsa_key_size_full.AccumulateSingleSample(
+              NonECCKeySize(channelInfo.authKeyBits)); */
           break;
         default:
           MOZ_CRASH("impossible auth algorithm");
