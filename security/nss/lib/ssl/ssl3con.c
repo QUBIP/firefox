@@ -11854,6 +11854,33 @@ ssl3_AuthCertificate(sslSocket *ss)
         }
     }
 
+#ifdef QUBIP_HACK_SKIP_AUTHCERT
+    /*
+    * Temporarily bypass certificate path validation for
+    * certain experimental certificates.
+    * This is implemented as a separate static function to minimize
+    * changes to the original codebase.
+    *
+    * NOTE: while this is active, any connection for which the
+    *       following function returns 1, will NOT be AUTHENTICATED.
+    *       While the handshake signature is verified, there are no
+    *       guarantees about the identity of the Certificate Subject,
+    *       therefore the connection is effectively INSECURE.
+    *
+    *       This is an intentional MITM vulnerability, added as a temporary
+    *       workaround while the mozpkix code gets updated to support
+    *       the new experimental signature algorithms.
+    */
+    int should_skip = QUBIP_hack_should_skip_AuthCertificate(ss);
+    switch (should_skip) {
+        case -1:
+            errCode = PORT_GetError();
+            goto loser;
+        case 1:
+            goto skip;
+    }
+#endif
+
     /*
      * Ask caller-supplied callback function to validate cert chain.
      */
@@ -11875,6 +11902,10 @@ ssl3_AuthCertificate(sslSocket *ss)
         peerChain = NULL;
     }
 
+
+#ifdef QUBIP_HACK_SKIP_AUTHCERT
+skip:
+#endif
     if (rv != SECSuccess) {
         errCode = PORT_GetError();
         if (errCode == 0) {
