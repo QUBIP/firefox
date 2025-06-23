@@ -1124,6 +1124,7 @@ pk11_loadPrivKeyWithFlags(PK11SlotInfo *slot, SECKEYPrivateKey *privKey,
         { CKA_MODIFIABLE, NULL, 0 },
         { CKA_SENSITIVE, NULL, 0 },
         { CKA_EXTRACTABLE, NULL, 0 },
+        // TODO: { CKA_PARAMETER_SET, NULL, 0},
 #define NUM_RESERVED_ATTRS 5 /* number of reserved attributes above */
     };
     CK_BBOOL cktrue = CK_TRUE;
@@ -1203,6 +1204,21 @@ pk11_loadPrivKeyWithFlags(PK11SlotInfo *slot, SECKEYPrivateKey *privKey,
             count++;
             extra_count++;
             break;
+        case mldsaKey:
+            // TODO:
+            // ap->type = CKA_PARAMETER_SET;
+            // ap++;
+            // count++;
+            // extra_count++;
+            ap->type = CKA_VALUE;
+            ap++;
+            count++;
+            extra_count++;
+            ap->type = CKA_SIGN;
+            ap++;
+            count++;
+            extra_count++;
+            break;
         case ecKey:
         case edKey:
         case ecMontKey:
@@ -1259,7 +1275,8 @@ pk11_loadPrivKeyWithFlags(PK11SlotInfo *slot, SECKEYPrivateKey *privKey,
      * them the raw data as unsigned. The exception is EC,
      * where the values are encoded or zero-preserving
      * per-RFC5915 */
-    if (privKey->keyType != ecKey && privKey->keyType != edKey && privKey->keyType != ecMontKey) {
+    if (privKey->keyType != ecKey && privKey->keyType != edKey &&
+        privKey->keyType != ecMontKey && privKey->keyType != mldsaKey) {
         for (ap = attrs; extra_count; ap++, extra_count--) {
             pk11_SignedToUnsigned(ap);
         }
