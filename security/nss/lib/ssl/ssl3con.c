@@ -191,7 +191,9 @@ static ssl3CipherSuiteCfg cipherSuites[ssl_V3_SUITES_IMPLEMENTED] = {
  * cipher suites just for consistency.
  */
 static const SSLSignatureScheme defaultSignatureSchemes[] = {
+    ssl_sig_mldsa87,
     ssl_sig_mldsa65,
+    ssl_sig_mldsa44,
     ssl_sig_ecdsa_secp256r1_sha256,
     ssl_sig_ecdsa_secp384r1_sha384,
     ssl_sig_ecdsa_secp521r1_sha512,
@@ -4573,7 +4575,9 @@ ssl_SignatureSchemeToHashType(SSLSignatureScheme scheme)
         case ssl_sig_none:
         case ssl_sig_ed25519:
         case ssl_sig_ed448:
+        case ssl_sig_mldsa44:
         case ssl_sig_mldsa65:
+        case ssl_sig_mldsa87:
             break;
     }
     PORT_Assert(0);
@@ -4583,7 +4587,8 @@ ssl_SignatureSchemeToHashType(SSLSignatureScheme scheme)
 static PRBool
 ssl_SignatureSchemeMatchesSpkiOid(SSLSignatureScheme scheme, SECOidTag spkiOid)
 {
-    if (scheme == ssl_sig_mldsa65) {
+    if (scheme == ssl_sig_mldsa44 || scheme == ssl_sig_mldsa65 ||
+        scheme == ssl_sig_mldsa87) {
         return PR_TRUE;
     }
 
@@ -4850,7 +4855,9 @@ ssl_IsSupportedSignatureScheme(SSLSignatureScheme scheme)
             return ssl_SchemePolicyOK(scheme, kSSLSigSchemePolicy);
             break;
 
+        case ssl_sig_mldsa44:
         case ssl_sig_mldsa65:
+        case ssl_sig_mldsa87:
             return PR_TRUE;
             break;
 
@@ -4956,7 +4963,9 @@ ssl_SignatureSchemeToAuthType(SSLSignatureScheme scheme)
         case ssl_sig_dsa_sha384:
         case ssl_sig_dsa_sha512:
             return ssl_auth_dsa;
+        case ssl_sig_mldsa44:
         case ssl_sig_mldsa65:
+        case ssl_sig_mldsa87:
             return ssl_auth_mldsa;
 
         default:
