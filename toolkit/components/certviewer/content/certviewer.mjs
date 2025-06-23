@@ -76,6 +76,15 @@ const getElementByPathOrFalse = (obj, pathString) => {
   return result ? result : false;
 };
 
+const getMLDSASecurityLevel = signatureName => {
+  switch (signatureName) {
+    case "ML-DSA-65":
+      return "Level 3 (NIST)";
+    default:
+      return null;
+  }
+};
+
 export const adjustCertInformation = cert => {
   let certItems = [];
   let tabName = cert?.subject?.cn || "";
@@ -175,6 +184,11 @@ export const adjustCertInformation = cert => {
           createEntryItem("public-value", cert.subjectPublicKeyInfo.xy, true),
           createEntryItem("exponent", cert.subjectPublicKeyInfo.e),
           createEntryItem("modulus", cert.subjectPublicKeyInfo.n, true),
+          createEntryItem(
+            "mldsa-public-value",
+            cert.subjectPublicKeyInfo.rhoT1,
+            true
+          ),
         ].filter(elem => elem != null);
       }
       return items;
@@ -192,10 +206,19 @@ export const adjustCertInformation = cert => {
           "signature-algorithm",
           cert.signature ? cert.signature.name : null
         ),
+      ];
+
+      const secLvl = getMLDSASecurityLevel(cert.signature?.name);
+      if (secLvl) {
+        items.push(createEntryItem("security-level", secLvl));
+      }
+
+      items.push(
         createEntryItem("version", cert.version),
-        createEntryItem("download", cert.files ? cert.files.pem : null),
-      ].filter(elem => elem != null);
-      return items;
+        createEntryItem("download", cert.files ? cert.files.pem : null)
+      );
+
+      return items.filter(elem => elem != null);
     },
     certItems,
     "miscellaneous",
