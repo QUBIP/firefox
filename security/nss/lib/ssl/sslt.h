@@ -156,6 +156,12 @@ typedef enum {
     ssl_sig_dsa_sha512 = 0x0602,
     ssl_sig_ecdsa_sha1 = 0x0203,
 
+    /*
+     * ML-DSA SignatureSchemes as defined in
+     * https://datatracker.ietf.org/doc/draft-ietf-tls-mldsa/00/
+     */
+    ssl_sig_mldsa65 = 0x0905,
+
     /* The following value (which can't be used in the protocol), represents
      * the RSA signature using SHA-1 and MD5 that is used in TLS 1.0 and 1.1.
      * This is reported as a signature scheme when TLS 1.0 or 1.1 is used.
@@ -184,7 +190,8 @@ typedef enum {
     ssl_auth_rsa_sign = 7,   /* RSA signing with an rsaEncryption key. */
     ssl_auth_rsa_pss = 8,    /* RSA signing with a PSS key. */
     ssl_auth_psk = 9,
-    ssl_auth_tls13_any = 10,
+    ssl_auth_mldsa = 10,
+    ssl_auth_tls13_any = 11,
     ssl_auth_size /* number of authentication types */
 } SSLAuthType;
 
