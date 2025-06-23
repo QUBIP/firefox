@@ -1904,9 +1904,17 @@ const static SECOidData oids[SEC_OID_TOTAL] = {
     ODE(SEC_OID_TLS_REQUIRE_EMS,
         "TLS Require EMS", CKM_INVALID_MECHANISM, INVALID_CERT_EXTENSION),
 
+    OD(mlDsa44Signature, SEC_OID_MLDSA_44_SIGNATURE, "id-ml-dsa-44 signature", CKM_ML_DSA,
+         INVALID_CERT_EXTENSION),
+    OD(mlDsa44PublicKey, SEC_OID_MLDSA_44_PUBLIC_KEY, "id-ml-dsa-44 public key", CKM_ML_DSA_KEYGEN,
+         INVALID_CERT_EXTENSION),
     OD(mlDsa65Signature, SEC_OID_MLDSA_65_SIGNATURE, "id-ml-dsa-65 signature", CKM_ML_DSA,
          INVALID_CERT_EXTENSION),
     OD(mlDsa65PublicKey, SEC_OID_MLDSA_65_PUBLIC_KEY, "id-ml-dsa-65 public key", CKM_ML_DSA_KEYGEN,
+         INVALID_CERT_EXTENSION),
+    OD(mlDsa87Signature, SEC_OID_MLDSA_87_SIGNATURE, "id-ml-dsa-87 signature", CKM_ML_DSA,
+         INVALID_CERT_EXTENSION),
+    OD(mlDsa87PublicKey, SEC_OID_MLDSA_87_PUBLIC_KEY, "id-ml-dsa-87 public key", CKM_ML_DSA_KEYGEN,
          INVALID_CERT_EXTENSION),
 };
 

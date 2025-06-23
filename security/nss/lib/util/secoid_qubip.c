@@ -7,7 +7,14 @@
 // #define NISTALGS USGOV, 3, 4
 // #define DSA2 NISTALG, 3
 
+// ML-DSA-44
+CONST_OID mlDsa44PublicKey[] = { DSA2, 17 };
+CONST_OID mlDsa44Signature[] = { DSA2, 17 };
+
 // ML-DSA-65
 CONST_OID mlDsa65PublicKey[] = { DSA2, 18 };
 CONST_OID mlDsa65Signature[] = { DSA2, 18 };
 
+// ML-DSA-87
+CONST_OID mlDsa87PublicKey[] = { DSA2, 19 };
+CONST_OID mlDsa87Signature[] = { DSA2, 19 };

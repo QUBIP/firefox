@@ -553,7 +553,9 @@ seckey_GetKeyType(SECOidTag tag)
         case SEC_OID_ED25519_PUBLIC_KEY:
             keyType = edKey;
             break;
+        case SEC_OID_MLDSA_44_PUBLIC_KEY:
         case SEC_OID_MLDSA_65_PUBLIC_KEY:
+        case SEC_OID_MLDSA_87_PUBLIC_KEY:
             keyType = mldsaKey;
             break;
         /* accommodate applications that hand us a signature type when they
@@ -601,8 +603,12 @@ static CK_ML_DSA_PARAMETER_SET_TYPE
 seckey_GetMLDSAParamSetByTag(SECOidTag tag)
 {
     switch(tag) {
+        case SEC_OID_MLDSA_44_PUBLIC_KEY:
+            return CKP_ML_DSA_44;
         case SEC_OID_MLDSA_65_PUBLIC_KEY:
             return CKP_ML_DSA_65;
+        case SEC_OID_MLDSA_87_PUBLIC_KEY:
+            return CKP_ML_DSA_87;
         default:
             PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
             return CKP_INVALID_ID;
@@ -685,7 +691,9 @@ seckey_ExtractPublicKey(const CERTSubjectPublicKeyInfo *spki)
                 if (rv == SECSuccess)
                     return pubk;
                 break;
+            case SEC_OID_MLDSA_44_PUBLIC_KEY:
             case SEC_OID_MLDSA_65_PUBLIC_KEY:
+            case SEC_OID_MLDSA_87_PUBLIC_KEY:
                 /* A basic consistency check on inputs. */
                 if (spki->algorithm.parameters.len != 0 && newOs.len == 0) {
                     PORT_SetError(SEC_ERROR_INPUT_LEN);
@@ -1126,8 +1134,12 @@ int
 SECKEY_MLDSAParamsToKeySize(CK_ML_DSA_PARAMETER_SET_TYPE paramSet)
 {
     switch (paramSet) {
+        case CKP_ML_DSA_44:
+            return 128;
         case CKP_ML_DSA_65:
             return 192;
+        case CKP_ML_DSA_87:
+            return 256;
         default:
             PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
             return 0;
@@ -2431,8 +2443,12 @@ SECOidTag
 SECKEY_GetMLDSATagByParamSet(CK_ML_DSA_PARAMETER_SET_TYPE paramSet)
 {
     switch (paramSet) {
+        case CKP_ML_DSA_44:
+            return SEC_OID_MLDSA_44_PUBLIC_KEY;
         case CKP_ML_DSA_65:
             return SEC_OID_MLDSA_65_PUBLIC_KEY;
+        case CKP_ML_DSA_87:
+            return SEC_OID_MLDSA_87_PUBLIC_KEY;
         default:
             PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
             return SEC_OID_UNKNOWN;

@@ -333,8 +333,14 @@ VerifyMLDSASignedDataNSS(Input data, DigestAlgorithm digestAlgorithm,
    * of pre-hash ML-DSA mechanisms.
    */
   switch (pubk->u.mldsa.paramSet) {
+    case CKP_ML_DSA_44:
+      signaturePolicyTag = SEC_OID_MLDSA_44_SIGNATURE;
+      break;
     case CKP_ML_DSA_65:
       signaturePolicyTag = SEC_OID_MLDSA_65_SIGNATURE;
+      break;
+    case CKP_ML_DSA_87:
+      signaturePolicyTag = SEC_OID_MLDSA_87_SIGNATURE;
       break;
     default:
       /* Should never reach here */

@@ -160,7 +160,9 @@ typedef enum {
      * ML-DSA SignatureSchemes as defined in
      * https://datatracker.ietf.org/doc/draft-ietf-tls-mldsa/00/
      */
+    ssl_sig_mldsa44 = 0x0904,
     ssl_sig_mldsa65 = 0x0905,
+    ssl_sig_mldsa87 = 0x0906,
 
     /* The following value (which can't be used in the protocol), represents
      * the RSA signature using SHA-1 and MD5 that is used in TLS 1.0 and 1.1.
