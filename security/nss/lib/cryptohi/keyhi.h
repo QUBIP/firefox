@@ -275,6 +275,19 @@ SECOidTag SECKEY_GetECCOid(const SECKEYECParams *params);
 SECStatus SECKEY_EnforceKeySize(KeyType keyType, unsigned keyLength,
                                 SECErrorCodes error);
 
+/* Returns the SECOidTag given the ML-DSA key parameter set. */
+SECOidTag
+SECKEY_GetMLDSATagByParamSet(CK_ML_DSA_PARAMETER_SET_TYPE paramSet);
+
+/*
+ * Maps an ML-DSA key parameter set to its corresponding key size in bits.
+ * The returned key size reflects the claimed security level of the
+ * parameter set, equivalent to that of a symmetric block cipher or hash
+ * function with the same bit strength.
+ */
+int
+SECKEY_MLDSAParamsToKeySize(CK_ML_DSA_PARAMETER_SET_TYPE paramSet);
+
 SEC_END_PROTOS
 
 #endif /* _KEYHI_H_ */
