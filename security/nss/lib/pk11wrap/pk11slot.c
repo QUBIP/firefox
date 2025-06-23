@@ -57,7 +57,13 @@ const PK11DefaultArrayEntry PK11_DefaultArray[] = {
     { "SKIPJACK", SECMOD_FORTEZZA_FLAG, CKM_SKIPJACK_CBC64 },
     { "Publicly-readable certs", SECMOD_FRIENDLY_FLAG, CKM_INVALID_MECHANISM },
     { "Random Num Generator", SECMOD_RANDOM_FLAG, CKM_FAKE_RANDOM },
+#ifndef DISABLE_QUBIP_CHANGES
+    // Impl. limitation. Override with vendor-defined CKM_* mechanism.
+    // Standard mechs are incompatible due to other overridden definitions.
+    { "ML-DSA", SECMOD_MLDSA_FLAG, CKM_NISEC_ML_DSA },
+#else
     { "ML-DSA", SECMOD_MLDSA_FLAG, CKM_ML_DSA },
+#endif
 };
 const int num_pk11_default_mechanisms =
     sizeof(PK11_DefaultArray) / sizeof(PK11_DefaultArray[0]);
@@ -995,6 +1001,7 @@ PK11_GetSlotList(CK_MECHANISM_TYPE type)
         case CKM_FAKE_RANDOM:
             return &pk11_randomSlotList;
         case CKM_ML_DSA:
+        case CKM_NISEC_ML_DSA:
             return &pk11_mldsaSlotList;
     }
     return NULL;

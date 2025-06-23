@@ -96,6 +96,7 @@ pk11_getKeyTypeFromPKCS11KeyType(CK_KEY_TYPE pk11KeyType)
             keyType = kyberKey;
             break;
         case CKK_ML_DSA:
+        case CKK_NISEC_ML_DSA:
             keyType = mldsaKey;
             break;
         default:
@@ -134,7 +135,12 @@ pk11_getPKCS11KeyTypeFromKeyType(KeyType keyType)
             pk11KeyType = CKK_ML_KEM;
             break;
         case mldsaKey:
+#ifndef DISABLE_QUBIP_CHANGES
+            /* Impl. limitation, override with vendore-defined CKK_* */
+            pk11KeyType = CKK_NISEC_ML_DSA;
+#else
             pk11KeyType = CKK_ML_DSA;
+#endif
             break;
         /* explicitly put unsupported keys here. The
          * compiler will  tell you when you need to
@@ -384,7 +390,12 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
                 attrs++;
                 break;
             case mldsaKey:
+#ifndef DISABLE_QUBIP_CHANGES
+                /* Impl. limitation, override with vendor-define CKK_* */
+                keyType = CKK_NISEC_ML_DSA;
+#else
                 keyType = CKK_ML_DSA;
+#endif
                 PK11_SETATTRS(attrs, CKA_VERIFY, &cktrue, sizeof(CK_BBOOL));
                 attrs++;
                 paramSet = SECKEY_GetMLDSAPkcs11ParamSetByOidTag(pubKey->u.mldsa.paramSet);
@@ -961,7 +972,12 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
             if (crv != CKR_OK)
                 break;
 
+#ifndef DISABLE_QUBIP_CHANGES
+            /* Impl. limitation, override with vendor-define CKK_* */
+            if ((keyClass != CKO_PUBLIC_KEY) || (pk11KeyType != CKK_NISEC_ML_DSA)) {
+#else
             if ((keyClass != CKO_PUBLIC_KEY) || (pk11KeyType != CKK_ML_DSA)) {
+#endif
                 crv = CKR_OBJECT_HANDLE_INVALID;
                 break;
             }
@@ -1761,6 +1777,18 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             keyType = mldsaKey;
             test_mech.mechanism = CKM_ML_DSA;
             break;
+        case CKM_NISEC_ML_DSA_KEY_PAIR_GEN:
+            mldsaParams = (CK_ML_DSA_PARAMETER_SET_TYPE *)param;
+            attrs = mlDsaPubTemplate;
+            PK11_SETATTRS(attrs,
+                          CKA_PARAMETER_SET,
+                          mldsaParams,
+                          sizeof(CK_ML_DSA_PARAMETER_SET_TYPE));
+            attrs++;
+            pubTemplate = mlDsaPubTemplate;
+            keyType = mldsaKey;
+            test_mech.mechanism = CKM_NISEC_ML_DSA;
+            break;
         default:
             PORT_SetError(SEC_ERROR_BAD_KEY);
             return NULL;
@@ -1806,6 +1834,7 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             case CKM_ECDSA:
             case CKM_EDDSA:
             case CKM_ML_DSA:
+            case CKM_NISEC_ML_DSA:
                 mechanism_info.flags = CKF_SIGN | CKF_VERIFY;
                 break;
             case CKM_DH_PKCS_DERIVE:
