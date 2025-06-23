@@ -49,6 +49,10 @@ pk11_MakeIDFromPublicKey(SECKEYPublicKey *pubKey)
         case kyberKey:
             pubKeyIndex = &pubKey->u.kyber.publicValue;
             break;
+        case mldsaKey:
+            pubKeyIndex = &pubKey->u.mldsa.publicValue;
+            break;
+
         default:
             return NULL;
     }
@@ -272,6 +276,17 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
                               pubKey->u.kyber.publicValue.len);
                 attrs++;
                 break;
+            case mldsaKey:
+                keyType = CKK_ML_DSA;
+                PK11_SETATTRS(attrs, CKA_VERIFY, &cktrue, sizeof(CK_BBOOL));
+                attrs++;
+                PK11_SETATTRS(attrs, CKA_PARAMETER_SET, &pubKey->u.mldsa.paramSet,
+                              sizeof(CK_ML_DSA_PARAMETER_SET_TYPE));
+                attrs++;
+                PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.mldsa.publicValue.data,
+                              pubKey->u.mldsa.publicValue.len);
+                attrs++;
+                break;
             default:
                 if (ckaId) {
                     SECITEM_FreeItem(ckaId, PR_TRUE);
@@ -282,7 +297,7 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
         templateCount = attrs - theTemplate;
         PORT_Assert(templateCount <= (sizeof(theTemplate) / sizeof(CK_ATTRIBUTE)));
         if (pubKey->keyType != ecKey && pubKey->keyType != kyberKey && pubKey->keyType != edKey &&
-            pubKey->keyType != ecMontKey) {
+            pubKey->keyType != ecMontKey && pubKey->keyType != mldsaKey) {
             PORT_Assert(signedattr);
             signedcount = attrs - signedattr;
             for (attrs = signedattr; signedcount; attrs++, signedcount--) {
@@ -656,7 +671,7 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
     CK_ATTRIBUTE template[8];
     CK_ATTRIBUTE *attrs = template;
     CK_ATTRIBUTE *modulus, *exponent, *base, *prime, *subprime, *value;
-    CK_ATTRIBUTE *ecparams, *kemParams;
+    CK_ATTRIBUTE *ecparams, *kemParams, *mldsaParams;
 
     /* if we didn't know the key type, get it */
     if (keyType == nullKey) {
@@ -687,6 +702,9 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
             case CKK_NSS_KYBER:
             case CKK_NSS_ML_KEM:
                 keyType = kyberKey;
+                break;
+            case CKK_ML_DSA:
+                keyType = mldsaKey;
                 break;
             default:
                 PORT_SetError(SEC_ERROR_BAD_KEY);
@@ -847,6 +865,33 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
                                            &pubKey->u.ec.DEREncodedParams, value,
                                            &pubKey->u.ec.publicValue);
             break;
+        case mldsaKey:
+            PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
+            attrs++;
+            mldsaParams = attrs;
+            PK11_SETATTRS(attrs, CKA_PARAMETER_SET, NULL, 0);
+            attrs++;
+            templateCount = attrs - template;
+            PR_ASSERT(templateCount <= sizeof(template) / sizeof(CK_ATTRIBUTE));
+            crv = PK11_GetAttributes(tmp_arena, slot, id, template, templateCount);
+            if (crv != CKR_OK)
+                break;
+
+            if ((keyClass != CKO_PUBLIC_KEY) || (pk11KeyType != CKK_ML_DSA)) {
+                crv = CKR_OBJECT_HANDLE_INVALID;
+                break;
+            }
+
+            if (mldsaParams->ulValueLen != sizeof(CK_ML_DSA_PARAMETER_SET_TYPE)) {
+                crv = CKR_OBJECT_HANDLE_INVALID;
+                break;
+            }
+            pubKey->u.mldsa.paramSet = (CK_ML_DSA_PARAMETER_SET_TYPE)mldsaParams->pValue;
+
+            crv = pk11_Attr2SecItem(arena, value, &pubKey->u.mldsa.publicValue);
+            if (crv != CKR_OK)
+                break;
+            break;
         case kyberKey:
             value = attrs;
             PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
@@ -951,6 +996,9 @@ PK11_MakePrivKey(PK11SlotInfo *slot, KeyType keyType,
             case CKK_NSS_KYBER:
             case CKK_NSS_ML_KEM:
                 keyType = kyberKey;
+                break;
+            case CKK_ML_DSA:
+                keyType = mldsaKey;
                 break;
             default:
                 break;
@@ -1340,6 +1388,17 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
     };
     SECKEYECParams *ecParams;
 
+    CK_ATTRIBUTE mlDsaPubTemplate[] = {
+        { CKA_PARAMETER_SET, NULL, 0 },
+        { CKA_TOKEN, NULL, 0 },
+        { CKA_DERIVE, NULL, 0 },
+        { CKA_WRAP, NULL, 0 },
+        { CKA_VERIFY, NULL, 0 },
+        { CKA_VERIFY_RECOVER, NULL, 0 },
+        { CKA_ENCRYPT, NULL, 0 },
+        { CKA_MODIFIABLE, NULL, 0 },
+    };
+
     CK_ATTRIBUTE kyberPubTemplate[] = {
         { CKA_NSS_PARAMETER_SET, NULL, 0 },
         { CKA_TOKEN, NULL, 0 },
@@ -1598,6 +1657,13 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             pubTemplate = ecPubTemplate;
             keyType = edKey;
             test_mech.mechanism = CKM_EDDSA;
+            break;
+        case CKM_ML_DSA_KEYGEN:
+            attrs = mlDsaPubTemplate;
+            attrs++;
+            pubTemplate = mlDsaPubTemplate;
+            keyType = mldsaKey;
+            test_mech.mechanism = CKM_ML_DSA;
             break;
         default:
             PORT_SetError(SEC_ERROR_BAD_KEY);
@@ -1948,6 +2014,12 @@ SECKEY_SetPublicValue(SECKEYPrivateKey *privKey, SECItem *publicValue)
             rv = PK11_ReadAttribute(slot, privKeyID, CKA_EC_PARAMS,
                                     arena, &pubKey.u.ec.DEREncodedParams);
             break;
+        case mldsaKey:
+            pubKey.u.mldsa.publicValue = *publicValue;
+            pubKey.u.mldsa.size = 0;
+            rv = PK11_ReadAttribute(slot, privKeyID, CKA_VALUE,
+                                    arena, &pubKey.u.mldsa.publicValue);
+            break;
     }
     if (rv == SECSuccess) {
         rv = PK11_ImportPublicKey(slot, &pubKey, PR_TRUE);
@@ -2012,6 +2084,7 @@ PK11_ImportEncryptedPrivateKeyInfoAndReturnKey(PK11SlotInfo *slot,
     CK_ATTRIBUTE_TYPE dhUsage[] = { CKA_DERIVE };
     CK_ATTRIBUTE_TYPE ecUsage[] = { CKA_SIGN, CKA_DERIVE };
     CK_ATTRIBUTE_TYPE edUsage[] = { CKA_SIGN };
+    CK_ATTRIBUTE_TYPE mldsaUsage[] = { CKA_SIGN };
     if ((epki == NULL) || (pwitem == NULL))
         return SECFailure;
 
@@ -2074,6 +2147,11 @@ PK11_ImportEncryptedPrivateKeyInfoAndReturnKey(PK11SlotInfo *slot,
         case ecMontKey:
             key_type = CKK_EC_MONTGOMERY;
             usage = dhUsage;
+            usageCount = 1;
+            break;
+        case mldsaKey:
+            key_type = CKK_ML_DSA;
+            usage = mldsaUsage;
             usageCount = 1;
             break;
     }
