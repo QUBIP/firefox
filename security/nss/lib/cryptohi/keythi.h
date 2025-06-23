@@ -38,6 +38,7 @@ typedef enum {
     kyberKey = 9,
     edKey = 10,
     ecMontKey = 11,
+    mldsaKey = 12
 } KeyType;
 
 /*
@@ -189,6 +190,16 @@ struct SECKEYKyberPublicKeyStr {
 typedef struct SECKEYKyberPublicKeyStr SECKEYKyberPublicKey;
 
 /*
+** ML-DSA Public Key structure
+*/
+struct SECKEYMLDSAPublicKeyStr {
+    CK_ML_DSA_PARAMETER_SET_TYPE paramSet;
+    int size;                 /* size in bits */
+    SECItem publicValue;
+};
+typedef struct SECKEYMLDSAPublicKeyStr SECKEYMLDSAPublicKey;
+
+/*
 ** A Generic  public key object.
 */
 struct SECKEYPublicKeyStr {
@@ -204,6 +215,7 @@ struct SECKEYPublicKeyStr {
         SECKEYFortezzaPublicKey fortezza;
         SECKEYECPublicKey ec;
         SECKEYKyberPublicKey kyber;
+        SECKEYMLDSAPublicKey mldsa;
     } u;
 };
 typedef struct SECKEYPublicKeyStr SECKEYPublicKey;
