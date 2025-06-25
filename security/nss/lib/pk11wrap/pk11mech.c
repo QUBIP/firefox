@@ -204,6 +204,8 @@ PK11_GetKeyMechanism(CK_KEY_TYPE type)
             return CKM_HKDF_DERIVE;
         case CKK_ML_DSA:
             return CKM_ML_DSA;
+        case CKK_SLH_DSA:
+            return CKM_SLH_DSA;
         case CKK_GENERIC_SECRET:
         default:
             return CKM_SHA_1_HMAC;
@@ -438,6 +440,9 @@ PK11_GetKeyType(CK_MECHANISM_TYPE type, unsigned long len)
         case CKM_ML_DSA_KEYGEN:
         case CKM_ML_DSA:
             return CKK_ML_DSA;
+        case CKM_SLH_DSA_KEYGEN:
+        case CKM_SLH_DSA:
+            return CKK_SLH_DSA;
         default:
             return pk11_lookup(type)->keyType;
     }
@@ -673,6 +678,8 @@ PK11_GetKeyGenWithSize(CK_MECHANISM_TYPE type, int size)
             return type;
         case CKM_ML_DSA:
             return CKM_ML_DSA_KEYGEN;
+        case CKM_SLH_DSA:
+            return CKM_SLH_DSA_KEYGEN;
         default:
             return pk11_lookup(type)->keyGen;
     }
@@ -1948,6 +1955,8 @@ PK11_MapSignKeyType(KeyType keyType)
             return CKM_EDDSA;
         case mldsaKey:
             return CKM_ML_DSA;
+        case slhdsaKey:
+            return CKM_SLH_DSA;
         case dhKey:
         default:
             break;
