@@ -4446,6 +4446,12 @@ ssl_SignatureSchemeToHashType(SSLSignatureScheme scheme)
         case ssl_sig_mldsa44:
         case ssl_sig_mldsa65:
         case ssl_sig_mldsa87:
+        case ssl_sig_slhdsa_shake_128s:
+        case ssl_sig_slhdsa_shake_128f:
+        case ssl_sig_slhdsa_shake_192s:
+        case ssl_sig_slhdsa_shake_192f:
+        case ssl_sig_slhdsa_shake_256s:
+        case ssl_sig_slhdsa_shake_256f:
             break;
     }
     PORT_Assert(0);
@@ -4733,6 +4739,12 @@ ssl_IsSupportedSignatureScheme(SSLSignatureScheme scheme)
         case ssl_sig_none:
         case ssl_sig_ed25519:
         case ssl_sig_ed448:
+        case ssl_sig_slhdsa_shake_128s:
+        case ssl_sig_slhdsa_shake_128f:
+        case ssl_sig_slhdsa_shake_192s:
+        case ssl_sig_slhdsa_shake_192f:
+        case ssl_sig_slhdsa_shake_256s:
+        case ssl_sig_slhdsa_shake_256f:
             return PR_FALSE;
     }
     return PR_FALSE;
