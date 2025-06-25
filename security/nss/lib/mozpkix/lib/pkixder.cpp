@@ -229,6 +229,42 @@ SignatureAlgorithmIdentifierValue(Reader& input,
     0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x13
   };
 
+  // Params for SLH-DSA-SHAKE-128S signature
+  // python DottedOIDToCode.py id-slh-dsa-shake-128s 2.16.840.1.101.3.4.3.26
+  static const uint8_t id_slh_dsa_shake_128s[] = {
+    0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1a
+  };
+
+  // Params for SLH-DSA-SHAKE-128F signature
+  // python DottedOIDToCode.py id-slh-dsa-shake-128f 2.16.840.1.101.3.4.3.27
+  static const uint8_t id_slh_dsa_shake_128f[] = {
+    0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1b
+  };
+
+  // Params for SLH-DSA-SHAKE-192S signature
+  // python DottedOIDToCode.py id-slh-dsa-shake-192s 2.16.840.1.101.3.4.3.28
+  static const uint8_t id_slh_dsa_shake_192s[] = {
+    0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1c
+  };
+
+  // Params for SLH-DSA-SHAKE-192F signature
+  // python DottedOIDToCode.py id-slh-dsa-shake-192f 2.16.840.1.101.3.4.3.29
+  static const uint8_t id_slh_dsa_shake_192f[] = {
+    0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1d
+  };
+
+  // Params for SLH-DSA-SHAKE-256S signature
+  // python DottedOIDToCode.py id-slh-dsa-shake-256s 2.16.840.1.101.3.4.3.30
+  static const uint8_t id_slh_dsa_shake_256s[] = {
+    0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1e
+  };
+
+  // Params for SLH-DSA-SHAKE-256F signature
+  // python DottedOIDToCode.py id-slh-dsa-shake-256f 2.16.840.1.101.3.4.3.31
+  static const uint8_t id_slh_dsa_shake_256f[] = {
+    0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1f
+  };
+
   // Matching is attempted based on a rough estimate of the commonality of the
   // algorithm, to minimize the number of MatchRest calls.
   if (algorithmID.MatchRest(sha256WithRSAEncryption)) {
@@ -274,6 +310,14 @@ SignatureAlgorithmIdentifierValue(Reader& input,
              algorithmID.MatchRest(id_ml_dsa_65) ||
              algorithmID.MatchRest(id_ml_dsa_87)) {
     publicKeyAlgorithm = PublicKeyAlgorithm::MLDSA;
+    digestAlgorithm = DigestAlgorithm::no_digest;
+  } else if (algorithmID.MatchRest(id_slh_dsa_shake_128s) ||
+    algorithmID.MatchRest(id_slh_dsa_shake_128f) ||
+    algorithmID.MatchRest(id_slh_dsa_shake_192s) ||
+    algorithmID.MatchRest(id_slh_dsa_shake_192f) ||
+    algorithmID.MatchRest(id_slh_dsa_shake_256s) ||
+    algorithmID.MatchRest(id_slh_dsa_shake_256f)) {
+    publicKeyAlgorithm = PublicKeyAlgorithm::SLHDSA;
     digestAlgorithm = DigestAlgorithm::no_digest;
   } else {
     return Result::ERROR_CERT_SIGNATURE_ALGORITHM_DISABLED;

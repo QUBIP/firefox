@@ -340,6 +340,11 @@ class TrustDomain {
                                        Input signature,
                                        Input subjectPublicKeyInfo) = 0;
 
+  virtual Result VerifySLHDSASignedData(Input data,
+                                        DigestAlgorithm digestAlgorithm,
+                                        Input signature,
+                                        Input subjectPublicKeyInfo) = 0;
+
   // Check that the validity duration is acceptable.
   //
   // Return Success if the validity duration is acceptable,
