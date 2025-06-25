@@ -558,6 +558,15 @@ seckey_GetKeyType(SECOidTag tag)
         case SEC_OID_MLDSA_87_PUBLIC_KEY:
             keyType = mldsaKey;
             break;
+        case SEC_OID_SLHDSA_SHAKE_128S_PUBLIC_KEY:
+        case SEC_OID_SLHDSA_SHAKE_128F_PUBLIC_KEY:
+        case SEC_OID_SLHDSA_SHAKE_192S_PUBLIC_KEY:
+        case SEC_OID_SLHDSA_SHAKE_192F_PUBLIC_KEY:
+        case SEC_OID_SLHDSA_SHAKE_256S_PUBLIC_KEY:
+        case SEC_OID_SLHDSA_SHAKE_256F_PUBLIC_KEY:
+            keyType = slhdsaKey;
+            break;
+
         /* accommodate applications that hand us a signature type when they
          * should be handing us a cipher type */
         case SEC_OID_PKCS1_MD5_WITH_RSA_ENCRYPTION:
@@ -615,6 +624,29 @@ seckey_GetMLDSAParamSetByTag(SECOidTag tag)
     }
 }
 
+/* Maps an SLH-DSA OID tag to its corresponding CKP_* parameter set */
+static CK_SLH_DSA_PARAMETER_SET_TYPE
+seckey_GetSLHDSAParamSetByTag(SECOidTag tag)
+{
+    switch(tag) {
+        case SEC_OID_SLHDSA_SHAKE_128S_PUBLIC_KEY:
+            return CKP_SLH_DSA_SHAKE_128S;
+        case SEC_OID_SLHDSA_SHAKE_128F_PUBLIC_KEY:
+            return CKP_SLH_DSA_SHAKE_128F;
+        case SEC_OID_SLHDSA_SHAKE_192S_PUBLIC_KEY:
+            return CKP_SLH_DSA_SHAKE_192S;
+        case SEC_OID_SLHDSA_SHAKE_192F_PUBLIC_KEY:
+            return CKP_SLH_DSA_SHAKE_192F;
+        case SEC_OID_SLHDSA_SHAKE_256S_PUBLIC_KEY:
+            return CKP_SLH_DSA_SHAKE_256S;
+        case SEC_OID_SLHDSA_SHAKE_256F_PUBLIC_KEY:
+            return CKP_SLH_DSA_SHAKE_256F;
+        default:
+            PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
+            return CKP_INVALID_ID;
+    }
+}
+
 static SECKEYPublicKey *
 seckey_ExtractPublicKey(const CERTSubjectPublicKeyInfo *spki)
 {
@@ -623,6 +655,7 @@ seckey_ExtractPublicKey(const CERTSubjectPublicKeyInfo *spki)
     SECStatus rv;
     PLArenaPool *arena;
     SECOidTag tag;
+    SECOidData *oiddata;
 
     arena = PORT_NewArena(DER_DEFAULT_CHUNKSIZE);
     if (arena == NULL)
@@ -708,12 +741,42 @@ seckey_ExtractPublicKey(const CERTSubjectPublicKeyInfo *spki)
                     break;
                 }
 
-                SECOidData *oiddata = SECOID_FindOIDByTag(tag);
+                oiddata = SECOID_FindOIDByTag(tag);
                 if (!oiddata) {
                     break;
                 }
 
                 rv = SECITEM_CopyItem(arena, &pubk->u.mldsa.publicValue, &newOs);
+                if (rv != SECSuccess) {
+                    break;
+                }
+                return pubk;
+            case SEC_OID_SLHDSA_SHAKE_128S_PUBLIC_KEY:
+            case SEC_OID_SLHDSA_SHAKE_128F_PUBLIC_KEY:
+            case SEC_OID_SLHDSA_SHAKE_192S_PUBLIC_KEY:
+            case SEC_OID_SLHDSA_SHAKE_192F_PUBLIC_KEY:
+            case SEC_OID_SLHDSA_SHAKE_256S_PUBLIC_KEY:
+            case SEC_OID_SLHDSA_SHAKE_256F_PUBLIC_KEY:
+                /* A basic consistency check on inputs. */
+                if (spki->algorithm.parameters.len != 0 && newOs.len == 0) {
+                    PORT_SetError(SEC_ERROR_INPUT_LEN);
+                    break;
+                }
+
+                pubk->keyType = slhdsaKey;
+                pubk->u.slhdsa.size = 0;
+
+                pubk->u.slhdsa.paramSet = seckey_GetSLHDSAParamSetByTag(tag);
+                if (pubk->u.slhdsa.paramSet == CKP_INVALID_ID) {
+                    break;
+                }
+
+                oiddata = SECOID_FindOIDByTag(tag);
+                if (!oiddata) {
+                    break;
+                }
+
+                rv = SECITEM_CopyItem(arena, &pubk->u.slhdsa.publicValue, &newOs);
                 if (rv != SECSuccess) {
                     break;
                 }
@@ -1146,6 +1209,25 @@ SECKEY_MLDSAParamsToKeySize(CK_ML_DSA_PARAMETER_SET_TYPE paramSet)
     }
 }
 
+int
+SECKEY_SLHDSAParamsToKeySize(CK_SLH_DSA_PARAMETER_SET_TYPE paramSet)
+{
+    switch (paramSet) {
+        case CKP_SLH_DSA_SHAKE_128S:
+        case CKP_SLH_DSA_SHAKE_128F:
+            return 128;
+        case CKP_SLH_DSA_SHAKE_192S:
+        case CKP_SLH_DSA_SHAKE_192F:
+            return 192;
+        case CKP_SLH_DSA_SHAKE_256S:
+        case CKP_SLH_DSA_SHAKE_256F:
+            return 256;
+        default:
+            PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
+            return 0;
+    }
+}
+
 /* returns key strength in bytes (not bits) */
 unsigned
 SECKEY_PublicKeyStrength(const SECKEYPublicKey *pubk)
@@ -1182,6 +1264,9 @@ SECKEY_PublicKeyStrengthInBits(const SECKEYPublicKey *pubk)
             break;
         case mldsaKey:
             bitSize = SECKEY_MLDSAParamsToKeySize(pubk->u.mldsa.paramSet);
+            break;
+        case slhdsaKey:
+            bitSize = SECKEY_SLHDSAParamsToKeySize(pubk->u.slhdsa.paramSet);
             break;
         default:
             PORT_SetError(SEC_ERROR_INVALID_KEY);
@@ -1420,6 +1505,11 @@ SECKEY_CopyPublicKey(const SECKEYPublicKey *pubk)
             rv = SECITEM_CopyItem(arena, &copyk->u.mldsa.publicValue,
                                   &pubk->u.mldsa.publicValue);
             break;
+        case slhdsaKey:
+            copyk->u.slhdsa.size = pubk->u.slhdsa.size;
+            rv = SECITEM_CopyItem(arena, &copyk->u.slhdsa.publicValue,
+                                  &pubk->u.slhdsa.publicValue);
+            break;
         case nullKey:
             return copyk;
         case kyberKey:
@@ -1525,6 +1615,7 @@ SECKEY_ConvertToPublicKey(SECKEYPrivateKey *privk)
     CK_OBJECT_HANDLE pubKeyHandle;
     SECItem decodedPoint;
     CK_ML_DSA_PARAMETER_SET_TYPE mldsaParamSet;
+    CK_SLH_DSA_PARAMETER_SET_TYPE slhdsaParamSet;
 
     /*
      * First try to look up the cert.
@@ -1675,6 +1766,28 @@ SECKEY_ConvertToPublicKey(SECKEYPrivateKey *privk)
                 }
                 rv = PK11_ReadAttribute(privk->pkcs11Slot, pubKeyHandle,
                                         CKA_VALUE, arena, &pubk->u.mldsa.publicValue);
+                if (rv != SECSuccess) {
+                    break;
+                }
+            }
+            return pubk;
+        case slhdsaKey:
+            slhdsaParamSet = PK11_ReadULongAttribute(privk->pkcs11Slot,
+                                                     privk->pkcs11ID,
+                                                     CKA_PARAMETER_SET);
+            if (slhdsaParamSet == CK_UNAVAILABLE_INFORMATION) {
+                break;
+            }
+            pubk->u.slhdsa.paramSet = slhdsaParamSet;
+            rv = PK11_ReadAttribute(privk->pkcs11Slot, privk->pkcs11ID,
+                                    CKA_VALUE, arena, &pubk->u.slhdsa.publicValue);
+            if (rv != SECSuccess || pubk->u.slhdsa.publicValue.len == 0) {
+                pubKeyHandle = seckey_FindPublicKeyHandle(privk, pubk);
+                if (pubKeyHandle == CK_INVALID_HANDLE) {
+                    break;
+                }
+                rv = PK11_ReadAttribute(privk->pkcs11Slot, pubKeyHandle,
+                                        CKA_VALUE, arena, &pubk->u.slhdsa.publicValue);
                 if (rv != SECSuccess) {
                     break;
                 }
@@ -1833,6 +1946,30 @@ seckey_CreateSubjectPublicKeyInfo_helper(SECKEYPublicKey *pubk)
 
                 rv = SECITEM_CopyItem(arena, &spki->subjectPublicKey,
                                       &pubk->u.mldsa.publicValue);
+
+                if (rv == SECSuccess) {
+                    /*
+                     * The stored value is supposed to be a BIT_STRING,
+                     * so convert the length.
+                     */
+                    spki->subjectPublicKey.len <<= 3;
+                    /*
+                     * We got a good one; return it.
+                     */
+                    return spki;
+                }
+                break;
+            case slhdsaKey:
+                tag = SECKEY_GetSLHDSATagByParamSet(pubk->u.slhdsa.paramSet);
+                rv = SECOID_SetAlgorithmID(arena, &spki->algorithm,
+                                           tag,
+                                           &params);
+                if (rv != SECSuccess) {
+                    break;
+                }
+
+                rv = SECITEM_CopyItem(arena, &spki->subjectPublicKey,
+                                      &pubk->u.slhdsa.publicValue);
 
                 if (rv == SECSuccess) {
                     /*
@@ -2449,6 +2586,28 @@ SECKEY_GetMLDSATagByParamSet(CK_ML_DSA_PARAMETER_SET_TYPE paramSet)
             return SEC_OID_MLDSA_65_PUBLIC_KEY;
         case CKP_ML_DSA_87:
             return SEC_OID_MLDSA_87_PUBLIC_KEY;
+        default:
+            PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
+            return SEC_OID_UNKNOWN;
+    }
+}
+
+SECOidTag
+SECKEY_GetSLHDSATagByParamSet(CK_SLH_DSA_PARAMETER_SET_TYPE paramSet)
+{
+    switch (paramSet) {
+        case CKP_SLH_DSA_SHAKE_128S:
+            return SEC_OID_SLHDSA_SHAKE_128S_PUBLIC_KEY;
+        case CKP_SLH_DSA_SHAKE_128F:
+            return SEC_OID_SLHDSA_SHAKE_128F_PUBLIC_KEY;
+        case CKP_SLH_DSA_SHAKE_192S:
+            return SEC_OID_SLHDSA_SHAKE_192S_PUBLIC_KEY;
+        case CKP_SLH_DSA_SHAKE_192F:
+            return SEC_OID_SLHDSA_SHAKE_192F_PUBLIC_KEY;
+        case CKP_SLH_DSA_SHAKE_256S:
+            return SEC_OID_SLHDSA_SHAKE_256S_PUBLIC_KEY;
+        case CKP_SLH_DSA_SHAKE_256F:
+            return SEC_OID_SLHDSA_SHAKE_256F_PUBLIC_KEY;
         default:
             PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
             return SEC_OID_UNKNOWN;
