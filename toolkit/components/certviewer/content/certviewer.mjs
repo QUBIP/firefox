@@ -76,13 +76,20 @@ const getElementByPathOrFalse = (obj, pathString) => {
   return result ? result : false;
 };
 
-const getMLDSASecurityLevel = signatureName => {
+const getSecurityLevel = signatureName => {
   switch (signatureName) {
+    case "SLH-DSA-SHAKE-128S":
+    case "SLH-DSA-SHAKE-128F":
+      return "Level 1 (NIST)";
     case "ML-DSA-44":
       return "Level 2 (NIST)";
     case "ML-DSA-65":
+    case "SLH-DSA-SHAKE-192S":
+    case "SLH-DSA-SHAKE-192F":
       return "Level 3 (NIST)";
     case "ML-DSA-87":
+    case "SLH-DSA-SHAKE-256S":
+    case "SLH-DSA-SHAKE-256F":
       return "Level 5 (NIST)";
     default:
       return null;
@@ -193,6 +200,11 @@ export const adjustCertInformation = cert => {
             cert.subjectPublicKeyInfo.rhoT1,
             true
           ),
+          createEntryItem(
+            "slhdsa-public-value",
+            cert.subjectPublicKeyInfo.seedRoot,
+            true
+          ),
         ].filter(elem => elem != null);
       }
       return items;
@@ -212,7 +224,7 @@ export const adjustCertInformation = cert => {
         ),
       ];
 
-      const secLvl = getMLDSASecurityLevel(cert.signature?.name);
+      const secLvl = getSecurityLevel(cert.signature?.name);
       if (secLvl) {
         items.push(createEntryItem("security-level", secLvl));
       }
