@@ -2136,6 +2136,7 @@ PK11_PubDerive(SECKEYPrivateKey *privKey, SECKEYPublicKey *pubKey,
         case edKey:
         case ecMontKey:
         case mldsaKey:
+        case slhdsaKey:
             PORT_SetError(SEC_ERROR_BAD_KEY);
             break;
         case dsaKey:
