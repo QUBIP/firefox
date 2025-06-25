@@ -8691,6 +8691,73 @@ class MLDSAPublicKey extends PkiObject {
 }
 MLDSAPublicKey.CLASS_NAME = "MLDSAPublicKey";
 
+/* @see https://www.ietf.org/archive/id/draft-ietf-lamps-x509-slhdsa-08.html */
+const SEED_ROOT = "seedRoot";
+/* ALG is defined above */
+const CLEAR_PROPS_SLHDSA = [SEED_ROOT, ALG];
+class SLHDSAPublicKey extends PkiObject {
+    constructor(parameters = {}) {
+        super();
+
+        this.seedRoot = getParametersValue(parameters, SEED_ROOT, SLHDSAPublicKey.defaultValues(SEED_ROOT));
+        this.alg = getParametersValue(parameters, ALG, SLHDSAPublicKey.defaultValues(ALG));
+
+        if (parameters.json) {
+            this.fromJSON(parameters.json);
+        }
+
+        if (parameters.schema) {
+            this.fromSchema(parameters.schema);
+        }
+    }
+
+    static defaultValues(memberName) {
+        switch (memberName) {
+            case SEED_ROOT:
+                return new BitString();
+            case ALG:
+                return "";
+            default:
+                return super.defaultValues(memberName);
+        }
+    }
+
+    static schema(parameters = {}) {
+        const names = getParametersValue(parameters, "names", {});
+        return new BitString({ name: names.seedRoot || SEED_ROOT });
+    }
+
+    fromSchema(schema) {
+        clearProps(schema, CLEAR_PROPS_SLHDSA);
+
+        const asn1 = compareSchema(schema, schema, SLHDSAPublicKey.schema({
+            names: { seedRoot: SEED_ROOT }
+        }));
+
+        AsnError.assertSchema(asn1, this.className);
+
+        this.seedRoot = asn1.result.seedRoot;
+    }
+
+    toSchema() {
+        return this.seedRoot;
+    }
+
+    toJSON() {
+        return {
+            seedRoot: Convert.ToBase64Url(this.seedRoot.valueBlock.valueHexView),
+            alg: this.alg
+        };
+    }
+
+    fromJSON(json) {
+        ParameterError.assert("json", json, "seedRoot");
+        const rawBuffer = stringToArrayBuffer(fromBase64(json.seedRoot, true));
+        this.seedRoot = new BitString({ valueHex: rawBuffer });
+    }
+}
+
+
 const ALGORITHM$1 = "algorithm";
 const SUBJECT_PUBLIC_KEY = "subjectPublicKey";
 const CLEAR_PROPS$1a = [ALGORITHM$1, SUBJECT_PUBLIC_KEY];
@@ -8750,6 +8817,30 @@ class PublicKeyInfo extends PkiObject {
                 case "2.16.840.1.101.3.4.3.19":
                     /* Already a bitstring */
                     this._parsedKey = new MLDSAPublicKey({ rhoT1: this.subjectPublicKey, alg: "ML-DSA-87" });
+                    break;
+                case "2.16.840.1.101.3.4.3.26":
+                    /* Already a bitstring */
+                    this._parsedKey = new SLHDSAPublicKey({ seedRoot: this.subjectPublicKey, alg: "SLH-DSA-SHAKE-128S" });
+                    break;
+                case "2.16.840.1.101.3.4.3.27":
+                    /* Already a bitstring */
+                    this._parsedKey = new SLHDSAPublicKey({ seedRoot: this.subjectPublicKey, alg: "SLH-DSA-SHAKE-128F" });
+                    break;
+                case "2.16.840.1.101.3.4.3.28":
+                    /* Already a bitstring */
+                    this._parsedKey = new SLHDSAPublicKey({ seedRoot: this.subjectPublicKey, alg: "SLH-DSA-SHAKE-192S" });
+                    break;
+                case "2.16.840.1.101.3.4.3.29":
+                    /* Already a bitstring */
+                    this._parsedKey = new SLHDSAPublicKey({ seedRoot: this.subjectPublicKey, alg: "SLH-DSA-SHAKE-192F" });
+                    break;
+                case "2.16.840.1.101.3.4.3.30":
+                    /* Already a bitstring */
+                    this._parsedKey = new SLHDSAPublicKey({ seedRoot: this.subjectPublicKey, alg: "SLH-DSA-SHAKE-256S" });
+                    break;
+                case "2.16.840.1.101.3.4.3.31":
+                    /* Already a bitstring */
+                    this._parsedKey = new SLHDSAPublicKey({ seedRoot: this.subjectPublicKey, alg: "SLH-DSA-SHAKE-256F" });
                     break;
             }
             this._parsedKey || (this._parsedKey = null);
@@ -8827,6 +8918,24 @@ class PublicKeyInfo extends PkiObject {
             case "2.16.840.1.101.3.4.3.19":
                 jwk.kty = "ML-DSA-87";
                 break;
+            case "2.16.840.1.101.3.4.3.26":
+                jwk.kty = "SLH-DSA-SHAKE-128S";
+                break;
+            case "2.16.840.1.101.3.4.3.27":
+                jwk.kty = "SLH-DSA-SHAKE-128F";
+                break;
+            case "2.16.840.1.101.3.4.3.28":
+                jwk.kty = "SLH-DSA-SHAKE-192S";
+                break;
+            case "2.16.840.1.101.3.4.3.29":
+                jwk.kty = "SLH-DSA-SHAKE-192F";
+                break;
+            case "2.16.840.1.101.3.4.3.30":
+                jwk.kty = "SLH-DSA-SHAKE-256S";
+                break;
+            case "2.16.840.1.101.3.4.3.31":
+                jwk.kty = "SLH-DSA-SHAKE-256F";
+                break;
         }
         const publicKeyJWK = this.parsedKey.toJSON();
         Object.assign(jwk, publicKeyJWK);
@@ -8867,6 +8976,48 @@ class PublicKeyInfo extends PkiObject {
                     this.parsedKey = new MLDSAPublicKey({ json });
                     this.algorithm = new AlgorithmIdentifier({
                         algorithmId: "2.16.840.1.101.3.4.3.19",
+                        algorithmParams: new Null()
+                    });
+                    break;
+                case "SLH-DSA-SHAKE-128S":
+                    this.parsedKey = new SLHDSAPublicKey({ json });
+                    this.algorithm = new AlgorithmIdentifier({
+                        algorithmId: "2.16.840.1.101.3.4.3.26",
+                        algorithmParams: new Null()
+                    });
+                    break;
+                case "SLH-DSA-SHAKE-128F":
+                    this.parsedKey = new SLHDSAPublicKey({ json });
+                    this.algorithm = new AlgorithmIdentifier({
+                        algorithmId: "2.16.840.1.101.3.4.3.27",
+                        algorithmParams: new Null()
+                    });
+                    break;
+                case "SLH-DSA-SHAKE-192S":
+                    this.parsedKey = new SLHDSAPublicKey({ json });
+                    this.algorithm = new AlgorithmIdentifier({
+                        algorithmId: "2.16.840.1.101.3.4.3.28",
+                        algorithmParams: new Null()
+                    });
+                    break;
+                case "SLH-DSA-SHAKE-192F":
+                    this.parsedKey = new SLHDSAPublicKey({ json });
+                    this.algorithm = new AlgorithmIdentifier({
+                        algorithmId: "2.16.840.1.101.3.4.3.29",
+                        algorithmParams: new Null()
+                    });
+                    break;
+                case "SLH-DSA-SHAKE-256S":
+                    this.parsedKey = new SLHDSAPublicKey({ json });
+                    this.algorithm = new AlgorithmIdentifier({
+                        algorithmId: "2.16.840.1.101.3.4.3.30",
+                        algorithmParams: new Null()
+                    });
+                    break;
+                case "SLH-DSA-SHAKE-256F":
+                    this.parsedKey = new SLHDSAPublicKey({ json });
+                    this.algorithm = new AlgorithmIdentifier({
+                        algorithmId: "2.16.840.1.101.3.4.3.31",
                         algorithmParams: new Null()
                     });
                     break;
@@ -24202,4 +24353,4 @@ function initCryptoEngine() {
 
 initCryptoEngine();
 
-export { AbstractCryptoEngine, AccessDescription, Accuracy, AlgorithmIdentifier, AltName, ArgumentError, AsnError, AttCertValidityPeriod, Attribute, AttributeCertificateInfoV1, AttributeCertificateInfoV2, AttributeCertificateV1, AttributeCertificateV2, AttributeTypeAndValue, AuthenticatedSafe, AuthorityKeyIdentifier, BasicConstraints, BasicOCSPResponse, CAVersion, CRLBag, CRLDistributionPoints, CertBag, CertID, Certificate, CertificateChainValidationEngine, CertificatePolicies, CertificateRevocationList, CertificateSet, CertificateTemplate, CertificationRequest, ChainValidationCode, ChainValidationError, ContentInfo, CryptoEngine, DigestInfo, DistributionPoint, ECCCMSSharedInfo, ECNamedCurves, ECPrivateKey, ECPublicKey, EncapsulatedContentInfo, EncryptedContentInfo, EncryptedData, EnvelopedData, ExtKeyUsage, Extension, ExtensionValueFactory, Extensions, GeneralName, GeneralNames, GeneralSubtree, HASHED_MESSAGE, HASH_ALGORITHM, Holder, InfoAccess, IssuerAndSerialNumber, IssuerSerial, IssuingDistributionPoint, KEKIdentifier, KEKRecipientInfo, KeyAgreeRecipientIdentifier, KeyAgreeRecipientInfo, KeyBag, KeyTransRecipientInfo, MICROS, MILLIS, MacData, MessageImprint, NameConstraints, OCSPRequest, OCSPResponse, ObjectDigestInfo, OriginatorIdentifierOrKey, OriginatorInfo, OriginatorPublicKey, OtherCertificateFormat, OtherKeyAttribute, OtherPrimeInfo, OtherRecipientInfo, OtherRevocationInfoFormat, PBES2Params, PBKDF2Params, PFX, PKCS8ShroudedKeyBag, PKIStatus, PKIStatusInfo, POLICY_IDENTIFIER, POLICY_QUALIFIERS, ParameterError, PasswordRecipientinfo, PkiObject, PolicyConstraints, PolicyInformation, PolicyMapping, PolicyMappings, PolicyQualifierInfo, PrivateKeyInfo, PrivateKeyUsagePeriod, PublicKeyInfo, QCStatement, QCStatements, RDN, RSAESOAEPParams, RSAPrivateKey, RSAPublicKey, RSASSAPSSParams, RecipientEncryptedKey, RecipientEncryptedKeys, RecipientIdentifier, RecipientInfo, RecipientKeyIdentifier, RelativeDistinguishedNames, Request, ResponseBytes, ResponseData, RevocationInfoChoices, RevokedCertificate, SECONDS, SafeBag, SafeBagValueFactory, SafeContents, SecretBag, Signature, SignedAndUnsignedAttributes, SignedCertificateTimestamp, SignedCertificateTimestampList, SignedData, SignedDataVerifyError, SignerInfo, SingleResponse, SubjectDirectoryAttributes, TBSRequest, TSTInfo, TYPE$4 as TYPE, TYPE_AND_VALUES, Time, TimeStampReq, TimeStampResp, TimeType, V2Form, VALUE$5 as VALUE, VALUE_BEFORE_DECODE, checkCA, createCMSECDSASignature, createECDSASignatureFromCMS, engine, getAlgorithmByOID, getAlgorithmParameters, getCrypto, getEngine, getHashAlgorithm, getOIDByAlgorithm, getRandomValues, id_AnyPolicy, id_AuthorityInfoAccess, id_AuthorityKeyIdentifier, id_BaseCRLNumber, id_BasicConstraints, id_CRLBag_X509CRL, id_CRLDistributionPoints, id_CRLNumber, id_CRLReason, id_CertBag_AttributeCertificate, id_CertBag_SDSICertificate, id_CertBag_X509Certificate, id_CertificateIssuer, id_CertificatePolicies, id_ContentType_Data, id_ContentType_EncryptedData, id_ContentType_EnvelopedData, id_ContentType_SignedData, id_ExtKeyUsage, id_FreshestCRL, id_InhibitAnyPolicy, id_InvalidityDate, id_IssuerAltName, id_IssuingDistributionPoint, id_KeyUsage, id_MicrosoftAppPolicies, id_MicrosoftCaVersion, id_MicrosoftCertTemplateV1, id_MicrosoftCertTemplateV2, id_MicrosoftPrevCaCertHash, id_NameConstraints, id_PKIX_OCSP_Basic, id_PolicyConstraints, id_PolicyMappings, id_PrivateKeyUsagePeriod, id_QCStatements, id_SignedCertificateTimestampList, id_SubjectAltName, id_SubjectDirectoryAttributes, id_SubjectInfoAccess, id_SubjectKeyIdentifier, id_ad, id_ad_caIssuers, id_ad_ocsp, id_eContentType_TSTInfo, id_pkix, id_sha1, id_sha256, id_sha384, id_sha512, kdf, setEngine, stringPrep, verifySCTsForCertificate, MLDSAPublicKey };
+export { AbstractCryptoEngine, AccessDescription, Accuracy, AlgorithmIdentifier, AltName, ArgumentError, AsnError, AttCertValidityPeriod, Attribute, AttributeCertificateInfoV1, AttributeCertificateInfoV2, AttributeCertificateV1, AttributeCertificateV2, AttributeTypeAndValue, AuthenticatedSafe, AuthorityKeyIdentifier, BasicConstraints, BasicOCSPResponse, CAVersion, CRLBag, CRLDistributionPoints, CertBag, CertID, Certificate, CertificateChainValidationEngine, CertificatePolicies, CertificateRevocationList, CertificateSet, CertificateTemplate, CertificationRequest, ChainValidationCode, ChainValidationError, ContentInfo, CryptoEngine, DigestInfo, DistributionPoint, ECCCMSSharedInfo, ECNamedCurves, ECPrivateKey, ECPublicKey, EncapsulatedContentInfo, EncryptedContentInfo, EncryptedData, EnvelopedData, ExtKeyUsage, Extension, ExtensionValueFactory, Extensions, GeneralName, GeneralNames, GeneralSubtree, HASHED_MESSAGE, HASH_ALGORITHM, Holder, InfoAccess, IssuerAndSerialNumber, IssuerSerial, IssuingDistributionPoint, KEKIdentifier, KEKRecipientInfo, KeyAgreeRecipientIdentifier, KeyAgreeRecipientInfo, KeyBag, KeyTransRecipientInfo, MICROS, MILLIS, MacData, MessageImprint, NameConstraints, OCSPRequest, OCSPResponse, ObjectDigestInfo, OriginatorIdentifierOrKey, OriginatorInfo, OriginatorPublicKey, OtherCertificateFormat, OtherKeyAttribute, OtherPrimeInfo, OtherRecipientInfo, OtherRevocationInfoFormat, PBES2Params, PBKDF2Params, PFX, PKCS8ShroudedKeyBag, PKIStatus, PKIStatusInfo, POLICY_IDENTIFIER, POLICY_QUALIFIERS, ParameterError, PasswordRecipientinfo, PkiObject, PolicyConstraints, PolicyInformation, PolicyMapping, PolicyMappings, PolicyQualifierInfo, PrivateKeyInfo, PrivateKeyUsagePeriod, PublicKeyInfo, QCStatement, QCStatements, RDN, RSAESOAEPParams, RSAPrivateKey, RSAPublicKey, RSASSAPSSParams, RecipientEncryptedKey, RecipientEncryptedKeys, RecipientIdentifier, RecipientInfo, RecipientKeyIdentifier, RelativeDistinguishedNames, Request, ResponseBytes, ResponseData, RevocationInfoChoices, RevokedCertificate, SECONDS, SafeBag, SafeBagValueFactory, SafeContents, SecretBag, Signature, SignedAndUnsignedAttributes, SignedCertificateTimestamp, SignedCertificateTimestampList, SignedData, SignedDataVerifyError, SignerInfo, SingleResponse, SubjectDirectoryAttributes, TBSRequest, TSTInfo, TYPE$4 as TYPE, TYPE_AND_VALUES, Time, TimeStampReq, TimeStampResp, TimeType, V2Form, VALUE$5 as VALUE, VALUE_BEFORE_DECODE, checkCA, createCMSECDSASignature, createECDSASignatureFromCMS, engine, getAlgorithmByOID, getAlgorithmParameters, getCrypto, getEngine, getHashAlgorithm, getOIDByAlgorithm, getRandomValues, id_AnyPolicy, id_AuthorityInfoAccess, id_AuthorityKeyIdentifier, id_BaseCRLNumber, id_BasicConstraints, id_CRLBag_X509CRL, id_CRLDistributionPoints, id_CRLNumber, id_CRLReason, id_CertBag_AttributeCertificate, id_CertBag_SDSICertificate, id_CertBag_X509Certificate, id_CertificateIssuer, id_CertificatePolicies, id_ContentType_Data, id_ContentType_EncryptedData, id_ContentType_EnvelopedData, id_ContentType_SignedData, id_ExtKeyUsage, id_FreshestCRL, id_InhibitAnyPolicy, id_InvalidityDate, id_IssuerAltName, id_IssuingDistributionPoint, id_KeyUsage, id_MicrosoftAppPolicies, id_MicrosoftCaVersion, id_MicrosoftCertTemplateV1, id_MicrosoftCertTemplateV2, id_MicrosoftPrevCaCertHash, id_NameConstraints, id_PKIX_OCSP_Basic, id_PolicyConstraints, id_PolicyMappings, id_PrivateKeyUsagePeriod, id_QCStatements, id_SignedCertificateTimestampList, id_SubjectAltName, id_SubjectDirectoryAttributes, id_SubjectInfoAccess, id_SubjectKeyIdentifier, id_ad, id_ad_caIssuers, id_ad_ocsp, id_eContentType_TSTInfo, id_pkix, id_sha1, id_sha256, id_sha384, id_sha512, kdf, setEngine, stringPrep, verifySCTsForCertificate, MLDSAPublicKey, SLHDSAPublicKey };
