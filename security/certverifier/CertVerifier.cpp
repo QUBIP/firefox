@@ -1091,6 +1091,10 @@ Result VerifySignedDataWithCache(
       result = VerifyMLDSASignedDataNSS(data, digestAlgorithm, signature,
                                         subjectPublicKeyInfo, pinArg);
       break;
+    case der::PublicKeyAlgorithm::SLHDSA:
+      result = VerifySLHDSASignedDataNSS(data, digestAlgorithm, signature,
+                                         subjectPublicKeyInfo, pinArg);
+      break;
     default:
       MOZ_ASSERT_UNREACHABLE("unhandled public key algorithm");
       return Result::FATAL_ERROR_LIBRARY_FAILURE;
