@@ -294,6 +294,19 @@ typedef enum {
 
 unsigned int SECKEY_MLDSAOidParamsToLen(SECOidTag oid, SECKEYSizeType type);
 
+/* Returns the SECOidTag given the SLH-DSA key parameter set. */
+SECOidTag
+SECKEY_GetSLHDSATagByParamSet(CK_SLH_DSA_PARAMETER_SET_TYPE paramSet);
+
+/*
+ * Maps an SLH-DSA key parameter set to its corresponding key size in bits.
+ * The returned key size reflects the claimed security level of the
+ * parameter set, equivalent to that of a symmetric block cipher or hash
+ * function with the same bit strength.
+ */
+int
+SECKEY_SLHDSAParamsToKeySize(CK_SLH_DSA_PARAMETER_SET_TYPE paramSet);
+
 SEC_END_PROTOS
 
 #endif /* _KEYHI_H_ */
