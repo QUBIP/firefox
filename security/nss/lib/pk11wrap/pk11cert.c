@@ -182,6 +182,11 @@ PK11_IsUserCert(PK11SlotInfo *slot, CERTCertificate *cert,
                               pubKey->u.mldsa.publicValue.data,
                               pubKey->u.mldsa.publicValue.len);
                 break;
+            case slhdsaKey:
+                PK11_SETATTRS(&theTemplate, CKA_VALUE,
+                              pubKey->u.slhdsa.publicValue.data,
+                              pubKey->u.slhdsa.publicValue.len);
+                break;
             case keaKey:
             case fortezzaKey:
             case kyberKey:
@@ -195,7 +200,8 @@ PK11_IsUserCert(PK11SlotInfo *slot, CERTCertificate *cert,
             return PR_FALSE;
         }
         if (pubKey->keyType != ecKey && pubKey->keyType != edKey &&
-            pubKey->keyType != ecMontKey && pubKey->keyType != mldsaKey) {
+            pubKey->keyType != ecMontKey && pubKey->keyType != mldsaKey &&
+            pubKey->keyType != slhdsaKey) {
             pk11_SignedToUnsigned(&theTemplate);
         }
         if (pk11_FindObjectByTemplate(slot, &theTemplate, 1) != CK_INVALID_HANDLE) {

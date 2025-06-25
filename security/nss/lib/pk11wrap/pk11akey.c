@@ -54,6 +54,9 @@ PK11_GetPublicValueFromPublicKey(const SECKEYPublicKey *pubKey)
         case mldsaKey:
             pubKeyIndex = &pubKey->u.mldsa.publicValue;
             break;
+        case slhdsaKey:
+            pubKeyIndex = &pubKey->u.slhdsa.publicValue;
+            break;
         /* explicitly put unsupported keys here. The
          * compiler will  tell you when you need to
          * add switch statements */
@@ -408,6 +411,17 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
                 attrs++;
                 PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.mldsa.publicValue.data,
                               pubKey->u.mldsa.publicValue.len);
+                attrs++;
+                break;
+            case slhdsaKey:
+                keyType = CKK_SLH_DSA;
+                PK11_SETATTRS(attrs, CKA_VERIFY, &cktrue, sizeof(CK_BBOOL));
+                attrs++;
+                PK11_SETATTRS(attrs, CKA_PARAMETER_SET, &pubKey->u.slhdsa.paramSet,
+                              sizeof(CK_SLH_DSA_PARAMETER_SET_TYPE));
+                attrs++;
+                PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.slhdsa.publicValue.data,
+                              pubKey->u.slhdsa.publicValue.len);
                 attrs++;
                 break;
             default:
@@ -792,7 +806,7 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
     CK_ATTRIBUTE template[8];
     CK_ATTRIBUTE *attrs = template;
     CK_ATTRIBUTE *modulus, *exponent, *base, *prime, *subprime, *value;
-    CK_ATTRIBUTE *ecparams, *kemParams, *mldsaParams;
+    CK_ATTRIBUTE *ecparams, *kemParams, *mldsaParams, *slhdsaParams;
 
     /* if we didn't know the key type, get it */
     if (keyType == nullKey) {
@@ -990,6 +1004,33 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
                 *(CK_ML_DSA_PARAMETER_SET_TYPE *)mldsaParams->pValue);
 
             crv = pk11_Attr2SecItem(arena, value, &pubKey->u.mldsa.publicValue);
+            if (crv != CKR_OK)
+                break;
+            break;
+        case slhdsaKey:
+            PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
+            attrs++;
+            slhdsaParams = attrs;
+            PK11_SETATTRS(attrs, CKA_PARAMETER_SET, NULL, 0);
+            attrs++;
+            templateCount = attrs - template;
+            PR_ASSERT(templateCount <= sizeof(template) / sizeof(CK_ATTRIBUTE));
+            crv = PK11_GetAttributes(tmp_arena, slot, id, template, templateCount);
+            if (crv != CKR_OK)
+                break;
+
+            if ((keyClass != CKO_PUBLIC_KEY) || (pk11KeyType != CKK_SLH_DSA)) {
+                crv = CKR_OBJECT_HANDLE_INVALID;
+                break;
+            }
+
+            if (slhdsaParams->ulValueLen != sizeof(CK_SLH_DSA_PARAMETER_SET_TYPE)) {
+                crv = CKR_OBJECT_HANDLE_INVALID;
+                break;
+            }
+            pubKey->u.slhdsa.paramSet = *(CK_ML_DSA_PARAMETER_SET_TYPE *)slhdsaParams->pValue;
+
+            crv = pk11_Attr2SecItem(arena, value, &pubKey->u.slhdsa.publicValue);
             if (crv != CKR_OK)
                 break;
             break;
@@ -1509,6 +1550,17 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
         { CKA_MODIFIABLE, NULL, 0 },
     };
 
+    CK_ATTRIBUTE slhDsaPubTemplate[] = {
+        { CKA_PARAMETER_SET, NULL, 0 },
+        { CKA_TOKEN, NULL, 0 },
+        { CKA_DERIVE, NULL, 0 },
+        { CKA_WRAP, NULL, 0 },
+        { CKA_VERIFY, NULL, 0 },
+        { CKA_VERIFY_RECOVER, NULL, 0 },
+        { CKA_ENCRYPT, NULL, 0 },
+        { CKA_MODIFIABLE, NULL, 0 },
+    };
+
     CK_ATTRIBUTE kyberPubTemplate[] = {
         { CKA_NSS_PARAMETER_SET, NULL, 0 },
         { CKA_TOKEN, NULL, 0 },
@@ -1788,6 +1840,13 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             pubTemplate = mlDsaPubTemplate;
             keyType = mldsaKey;
             test_mech.mechanism = CKM_NISEC_ML_DSA;
+            break;
+        case CKM_NISEC_SLH_DSA_KEY_PAIR_GEN:
+            attrs = slhDsaPubTemplate;
+            attrs++;
+            pubTemplate = slhDsaPubTemplate;
+            keyType = slhdsaKey;
+            test_mech.mechanism = CKM_SLH_DSA;
             break;
         default:
             PORT_SetError(SEC_ERROR_BAD_KEY);
@@ -2167,6 +2226,12 @@ SECKEY_SetPublicValue(SECKEYPrivateKey *privKey, const SECItem *publicValue)
                 break;
             }
             rv = SECSuccess;
+            break;
+        case slhdsaKey:
+            pubKey.u.slhdsa.publicValue = *publicValue;
+            pubKey.u.slhdsa.size = 0;
+            rv = PK11_ReadAttribute(slot, privKeyID, CKA_VALUE,
+                                    arena, &pubKey.u.slhdsa.publicValue);
             break;
     }
     if (rv == SECSuccess) {
