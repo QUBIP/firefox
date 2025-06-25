@@ -164,6 +164,17 @@ typedef enum {
     ssl_sig_mldsa65 = 0x0905,
     ssl_sig_mldsa87 = 0x0906,
 
+    /*
+     * SLH-DSA SignatureSchemes as defined in
+     * https://datatracker.ietf.org/doc/draft-reddy-tls-slhdsa/01/
+     */
+    ssl_sig_slhdsa_shake_128s = 0x0917,
+    ssl_sig_slhdsa_shake_128f = 0x0918,
+    ssl_sig_slhdsa_shake_192s = 0x0919,
+    ssl_sig_slhdsa_shake_192f = 0x091a,
+    ssl_sig_slhdsa_shake_256s = 0x091b,
+    ssl_sig_slhdsa_shake_256f = 0x091c,
+
     /* The following value (which can't be used in the protocol), represents
      * the RSA signature using SHA-1 and MD5 that is used in TLS 1.0 and 1.1.
      * This is reported as a signature scheme when TLS 1.0 or 1.1 is used.
