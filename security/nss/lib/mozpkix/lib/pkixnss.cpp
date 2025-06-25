@@ -368,6 +368,68 @@ VerifyMLDSASignedDataNSS(Input data, DigestAlgorithm digestAlgorithm,
 }
 
 Result
+VerifySLHDSASignedDataNSS(Input data, DigestAlgorithm digestAlgorithm,
+                          Input signature, Input subjectPublicKeyInfo, void* pkcs11PinArg)
+{
+  ScopedSECKEYPublicKey publicKey;
+  SECKEYPublicKey *pubk = NULL;
+  SECOidTag signaturePolicyTag = SEC_OID_UNKNOWN;
+  Result rv = SubjectPublicKeyInfoToSECKEYPublicKey(subjectPublicKeyInfo,
+      publicKey);
+  if (rv != Success) {
+    return rv;
+  }
+
+  pubk = publicKey.get();
+  SECItem signatureItem(UnsafeMapInputToSECItem(signature));
+  SECItem dataItem(UnsafeMapInputToSECItem(data));
+  CK_MECHANISM_TYPE mechanism;
+
+  switch (pubk->u.slhdsa.paramSet) {
+    case CKP_SLH_DSA_SHAKE_128S:
+      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_128S_SIGNATURE;
+      break;
+    case CKP_SLH_DSA_SHAKE_128F:
+      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_128F_SIGNATURE;
+      break;
+    case CKP_SLH_DSA_SHAKE_192S:
+      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_192S_SIGNATURE;
+      break;
+    case CKP_SLH_DSA_SHAKE_192F:
+      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_192F_SIGNATURE;
+      break;
+    case CKP_SLH_DSA_SHAKE_256S:
+      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_256S_SIGNATURE;
+      break;
+    case CKP_SLH_DSA_SHAKE_256F:
+      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_256F_SIGNATURE;
+      break;
+    default:
+      /* Should never reach here */
+      break;
+  }
+
+  /* TODO: fix here */
+  mechanism = CKM_SLH_DSA;
+
+  SECOidTag hashPolicyTag;
+  switch (digestAlgorithm) {
+    case DigestAlgorithm::no_digest:
+      hashPolicyTag = SEC_OID_UNKNOWN;
+      break;
+    case DigestAlgorithm::sha512:
+    case DigestAlgorithm::sha384:
+    case DigestAlgorithm::sha256:
+    case DigestAlgorithm::sha1:
+      return Result::ERROR_CERT_SIGNATURE_ALGORITHM_DISABLED;
+    MOZILLA_PKIX_UNREACHABLE_DEFAULT_ENUM
+  }
+  SECOidTag policyTags[2] = {signaturePolicyTag, hashPolicyTag};
+  return VerifySignedData(pubk, mechanism, nullptr, &signatureItem,
+                          &dataItem, policyTags, pkcs11PinArg);
+}
+
+Result
 MapPRErrorCodeToResult(PRErrorCode error)
 {
   switch (error)
