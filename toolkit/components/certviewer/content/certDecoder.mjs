@@ -8,6 +8,7 @@ import {
   ECPublicKey,
   RSAPublicKey,
   MLDSAPublicKey,
+  SLHDSAPublicKey,
 } from "./vendor/pkijs.js";
 
 const getTimeZone = () => {
@@ -50,6 +51,15 @@ const getPublicKeyInfo = x509 => {
   }
   if (publicKey instanceof MLDSAPublicKey) {
     let keyHex = publicKey.rhoT1.valueBlock.valueHex;
+    let keyBytes = new Uint8Array(keyHex);
+    return {
+      kty: publicKey.alg,
+      keysize: keyBytes.length,
+      rhoT1: hashify(keyHex),
+    };
+  }
+  if (publicKey instanceof SLHDSAPublicKey) {
+    let keyHex = publicKey.seedRoot.valueBlock.valueHex;
     let keyBytes = new Uint8Array(keyHex);
     return {
       kty: publicKey.alg,
@@ -1147,6 +1157,12 @@ const strings = {
     "2.16.840.1.101.3.4.3.17": "ML-DSA-44",
     "2.16.840.1.101.3.4.3.18": "ML-DSA-65",
     "2.16.840.1.101.3.4.3.19": "ML-DSA-87",
+    "2.16.840.1.101.3.4.3.26": "SLH-DSA-SHAKE-128S",
+    "2.16.840.1.101.3.4.3.27": "SLH-DSA-SHAKE-128F",
+    "2.16.840.1.101.3.4.3.28": "SLH-DSA-SHAKE-192S",
+    "2.16.840.1.101.3.4.3.29": "SLH-DSA-SHAKE-192F",
+    "2.16.840.1.101.3.4.3.30": "SLH-DSA-SHAKE-256S",
+    "2.16.840.1.101.3.4.3.31": "SLH-DSA-SHAKE-256F",
   },
 
   aia: {
