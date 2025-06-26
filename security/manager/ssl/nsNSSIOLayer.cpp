@@ -1301,6 +1301,7 @@ static PRFileDesc* nsSSLIOLayerImportFD(PRFileDesc* fd,
 // Please change getSignatureName in nsNSSCallbacks.cpp when changing the list
 // here. See NOTE at SSL_SignatureSchemePrefSet call site.
 static const SSLSignatureScheme sEnabledSignatureSchemes[] = {
+    ssl_sig_mldsa65_ed25519,
     ssl_sig_mldsa87,
     ssl_sig_mldsa65,
     ssl_sig_mldsa44,

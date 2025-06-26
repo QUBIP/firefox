@@ -191,6 +191,7 @@ static ssl3CipherSuiteCfg cipherSuites[ssl_V3_SUITES_IMPLEMENTED] = {
  * cipher suites just for consistency.
  */
 static const SSLSignatureScheme defaultSignatureSchemes[] = {
+    ssl_sig_mldsa65_ed25519,
     ssl_sig_mldsa87,
     ssl_sig_mldsa65,
     ssl_sig_mldsa44,
@@ -367,6 +368,7 @@ static const CK_MECHANISM_TYPE auth_alg_defs[] = {
     CKM_RSA_PKCS_PSS,      /* ssl_auth_rsa_pss */
     CKM_NSS_HKDF_SHA256,   /* ssl_auth_psk (just check for HKDF) */
     CKM_ML_DSA,            /* ssl_auth_mldsa */
+    CKM_MLDSA65_ED25519,   /* ssl_auth_mldsa65_ed25519 */
     CKM_INVALID_MECHANISM  /* ssl_auth_tls13_any */
 };
 PR_STATIC_ASSERT(PR_ARRAY_SIZE(auth_alg_defs) == ssl_auth_size);
@@ -765,7 +767,8 @@ ssl_HasCert(const sslSocket *ss, PRUint16 maxVersion, SSLAuthType authType)
 {
     PRCList *cursor;
     if (authType == ssl_auth_null || authType == ssl_auth_psk ||
-        authType == ssl_auth_tls13_any || authType == ssl_auth_mldsa) {
+        authType == ssl_auth_tls13_any || authType == ssl_auth_mldsa ||
+        authType == ssl_auth_mldsa65_ed25519) {
         return PR_TRUE;
     }
     for (cursor = PR_NEXT_LINK(&ss->serverCerts);
@@ -1411,6 +1414,9 @@ ssl_VerifySignedHashesWithPubKey(sslSocket *ss, SECKEYPublicKey *key,
                 break;
             case ssl_sig_mldsa87:
                 encAlg = SEC_OID_MLDSA_87_SIGNATURE;
+                break;
+            case ssl_sig_mldsa65_ed25519:
+                encAlg = SEC_OID_MLDSA65_ED25519_SHA512_SIGNATURE;
                 break;
             default:
                 PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
@@ -4452,6 +4458,7 @@ ssl_SignatureSchemeToHashType(SSLSignatureScheme scheme)
         case ssl_sig_slhdsa_shake_192f:
         case ssl_sig_slhdsa_shake_256s:
         case ssl_sig_slhdsa_shake_256f:
+        case ssl_sig_mldsa65_ed25519:
             break;
     }
     PORT_Assert(0);
@@ -4462,7 +4469,7 @@ static PRBool
 ssl_SignatureSchemeMatchesSpkiOid(SSLSignatureScheme scheme, SECOidTag spkiOid)
 {
     if (scheme == ssl_sig_mldsa44 || scheme == ssl_sig_mldsa65 ||
-        scheme == ssl_sig_mldsa87) {
+        scheme == ssl_sig_mldsa87 || scheme == ssl_sig_mldsa65_ed25519) {
         return PR_TRUE;
     }
 
@@ -4732,6 +4739,7 @@ ssl_IsSupportedSignatureScheme(SSLSignatureScheme scheme)
         case ssl_sig_mldsa44:
         case ssl_sig_mldsa65:
         case ssl_sig_mldsa87:
+        case ssl_sig_mldsa65_ed25519:
             return PR_TRUE;
             break;
 
@@ -4847,6 +4855,8 @@ ssl_SignatureSchemeToAuthType(SSLSignatureScheme scheme)
         case ssl_sig_mldsa65:
         case ssl_sig_mldsa87:
             return ssl_auth_mldsa;
+        case ssl_sig_mldsa65_ed25519:
+            return ssl_auth_mldsa65_ed25519;
 
         default:
             PORT_Assert(0);
@@ -11773,6 +11783,11 @@ ssl_SetAuthKeyBits(sslSocket *ss, const SECKEYPublicKey *pubKey)
             break;
 
         case mldsaKey:
+            /* Assume we only support mldsa keys we like */
+            minKey = ss->sec.authKeyBits;
+            break;
+
+        case mldsa65Ed25519Key:
             /* Assume we only support mldsa keys we like */
             minKey = ss->sec.authKeyBits;
             break;
