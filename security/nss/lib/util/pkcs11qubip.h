@@ -15,6 +15,11 @@
 #define CKM_SLH_DSA_KEYGEN (CKM_NISEC + 5)
 #define CKM_SLH_DSA (CKM_NISEC + 6)
 
+/* Experimental composite ML-DSA */
+#define CKK_MLDSA65_ED25519 (CKK_NISEC + 7)
+#define CKM_MLDSA65_ED25519_KEYGEN (CKM_NISEC + 8)
+#define CKM_MLDSA65_ED25519 (CKM_NISEC + 9)
+
 /*
  * CK_ML_DSA_PARAMETER_SET_TYPE is new for v3.2
  * CK_ML_DSA_PARAMETER_SET_TYPE is used to indicate
