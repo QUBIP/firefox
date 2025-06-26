@@ -3,3 +3,4 @@
  * for the parser in util. Fort this reason we preserve the SECMOD names.
  */
 #define SECMOD_SLHDSA_FLAG 0x00080001L
+#define SECMOD_MLDSA65_ED25519_FLAG 0x00080002L
