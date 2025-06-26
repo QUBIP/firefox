@@ -124,6 +124,8 @@ CheckSignatureAlgorithm(TrustDomain& trustDomain,
 
     case der::PublicKeyAlgorithm::SLHDSA:
       break;
+    case der::PublicKeyAlgorithm::MLDSA65_ED25519:
+      break;
     MOZILLA_PKIX_UNREACHABLE_DEFAULT_ENUM
   }
 
@@ -308,6 +310,12 @@ CheckSubjectPublicKeyInfoContents(Reader& input, TrustDomain& trustDomain,
     0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1f
   };
 
+  // Params for MLDSA65-Ed25519-SHA512 signature
+  // python DottedOIDToCode.py id-MLDSA65-Ed25519-SHA512 2.16.840.1.114027.80.9.1.11
+  static const uint8_t id_MLDSA65_Ed25519_SHA512[] = {
+    0x60, 0x86, 0x48, 0x01, 0x86, 0xfa, 0x6b, 0x50, 0x09, 0x01, 0x0b
+  };
+
   if (algorithmOID.MatchRest(id_ecPublicKey)) {
     // An id-ecPublicKey AlgorithmIdentifier has a parameter that identifes
     // the curve being used. Although RFC 5480 specifies multiple forms, we
@@ -451,6 +459,17 @@ CheckSubjectPublicKeyInfoContents(Reader& input, TrustDomain& trustDomain,
              algorithmOID.MatchRest(id_slh_dsa_shake_256s) ||
              algorithmOID.MatchRest(id_slh_dsa_shake_256f)) {
     /* https://datatracker.ietf.org/doc/draft-ietf-lamps-x509-slhdsa/08/ */
+    if (!algorithm.AtEnd()) {
+      return Result::ERROR_BAD_DER;
+    }
+
+    Input rawPublicKey;
+    rv = subjectPublicKeyReader.SkipToEnd(rawPublicKey);
+    if (rv != Success) {
+      return rv;
+    }
+  } else if (algorithmOID.MatchRest(id_MLDSA65_Ed25519_SHA512)) {
+    /* https://datatracker.ietf.org/doc/draft-ietf-lamps-pq-composite-sigs/06/ */
     if (!algorithm.AtEnd()) {
       return Result::ERROR_BAD_DER;
     }

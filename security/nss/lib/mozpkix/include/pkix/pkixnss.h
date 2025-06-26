@@ -62,6 +62,14 @@ Result VerifySLHDSASignedDataNSS(Input data, DigestAlgorithm digestAlgorithm,
                                  Input signature, Input subjectPublicKeyInfo,
                                  void* pkcs11PinArg);
 
+// Verifies the MLDSA65-Ed25519-SHA512 signature on the given data using
+// the given MLDSA65-Ed25519 public key
+Result VerifyMLDSA65ED25519SignedDataNSS(Input data,
+                                         DigestAlgorithm digestAlgorithm,
+                                         Input signature,
+                                         Input subjectPublicKeyInfo,
+                                         void* pkcs11PinArg);
+
 // Computes the digest of the given data using the given digest algorithm.
 //
 // item contains the data to hash.
