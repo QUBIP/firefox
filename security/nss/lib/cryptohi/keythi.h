@@ -39,7 +39,8 @@ typedef enum {
     edKey = 10,
     ecMontKey = 11,
     mldsaKey = 12,
-    slhdsaKey = 13
+    slhdsaKey = 13,
+    mldsa65Ed25519Key = 14
 } KeyType;
 
 /*
@@ -211,6 +212,15 @@ struct SECKEYSLHDSAPublicKeyStr {
 typedef struct SECKEYSLHDSAPublicKeyStr SECKEYSLHDSAPublicKey;
 
 /*
+** MLDSA65-ED25519 Public Key Structure
+*/
+struct SECKEYMLDSA65ED25519PublicKeyStr {
+    int size;
+    SECItem publicValue;
+};
+typedef struct SECKEYMLDSA65ED25519PublicKeyStr SECKEYMLDSA65ED25519PublicKey;
+
+/*
 ** A Generic  public key object.
 */
 struct SECKEYPublicKeyStr {
@@ -228,6 +238,7 @@ struct SECKEYPublicKeyStr {
         SECKEYKyberPublicKey kyber;
         SECKEYMLDSAPublicKey mldsa;
         SECKEYSLHDSAPublicKey slhdsa;
+        SECKEYMLDSA65ED25519PublicKey mldsa65ed25519;
     } u;
 };
 typedef struct SECKEYPublicKeyStr SECKEYPublicKey;
