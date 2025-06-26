@@ -32,7 +32,9 @@
 #include "mozpkix/nss_scoped_ptrs.h"
 #include "mozpkix/pkix.h"
 #include "mozpkix/pkixutil.h"
+#include "pkcs11qubip.h"
 #include "secerr.h"
+#include "secoidt.h"
 #include "sslerr.h"
 
 namespace mozilla { namespace pkix {
@@ -411,6 +413,46 @@ VerifySLHDSASignedDataNSS(Input data, DigestAlgorithm digestAlgorithm,
 
   /* TODO: fix here */
   mechanism = CKM_SLH_DSA;
+
+  SECOidTag hashPolicyTag;
+  switch (digestAlgorithm) {
+    case DigestAlgorithm::no_digest:
+      hashPolicyTag = SEC_OID_UNKNOWN;
+      break;
+    case DigestAlgorithm::sha512:
+    case DigestAlgorithm::sha384:
+    case DigestAlgorithm::sha256:
+    case DigestAlgorithm::sha1:
+      return Result::ERROR_CERT_SIGNATURE_ALGORITHM_DISABLED;
+    MOZILLA_PKIX_UNREACHABLE_DEFAULT_ENUM
+  }
+  SECOidTag policyTags[2] = {signaturePolicyTag, hashPolicyTag};
+  return VerifySignedData(pubk, mechanism, nullptr, &signatureItem,
+                          &dataItem, policyTags, pkcs11PinArg);
+}
+
+Result
+VerifyMLDSA65ED25519SignedDataNSS(Input data,
+                                  DigestAlgorithm digestAlgorithm,
+                                  Input signature,
+                                  Input subjectPublicKeyInfo,
+                                  void* pkcs11PinArg)
+{
+  ScopedSECKEYPublicKey publicKey;
+  SECKEYPublicKey *pubk = NULL;
+  SECOidTag signaturePolicyTag = SEC_OID_UNKNOWN;
+  Result rv = SubjectPublicKeyInfoToSECKEYPublicKey(subjectPublicKeyInfo,
+      publicKey);
+  if (rv != Success) {
+    return rv;
+  }
+
+  pubk = publicKey.get();
+  SECItem signatureItem(UnsafeMapInputToSECItem(signature));
+  SECItem dataItem(UnsafeMapInputToSECItem(data));
+  CK_MECHANISM_TYPE mechanism = CKM_MLDSA65_ED25519;
+
+  signaturePolicyTag = SEC_OID_MLDSA65_ED25519_SHA512_SIGNATURE;
 
   SECOidTag hashPolicyTag;
   switch (digestAlgorithm) {

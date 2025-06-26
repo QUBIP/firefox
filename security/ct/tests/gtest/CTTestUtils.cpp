@@ -753,6 +753,16 @@ class OCSPExtensionTrustDomain : public TrustDomain {
                                      subjectPublicKeyInfo, nullptr);
   }
 
+  pkix::Result
+  VerifyMLDSA65ED25519SignedData(Input data,
+                                 DigestAlgorithm digestAlgorithm,
+                                 Input signature,
+                                 Input subjectPublicKeyInfo)
+  override {
+    return VerifyMLDSA65ED25519SignedDataNSS(data, digestAlgorithm, signature,
+                                             subjectPublicKeyInfo, nullptr);
+  }
+
   pkix::Result CheckValidityIsAcceptable(Time, Time, EndEntityOrCA,
                                          KeyPurposeId) override {
     ADD_FAILURE();
