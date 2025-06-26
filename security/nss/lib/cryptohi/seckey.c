@@ -4,6 +4,7 @@
 #include "cryptohi.h"
 #include "keyhi.h"
 #include "pkcs11t.h"
+#include "keythi.h"
 #include "secoid.h"
 #include "secitem.h"
 #include "secder.h"
@@ -583,6 +584,9 @@ seckey_GetKeyType(SECOidTag tag)
             keyType = slhdsaKey;
             break;
 
+        case SEC_OID_MLDSA65_ED25519_SHA512_PUBLIC_KEY:
+            keyType = mldsa65Ed25519Key;
+
         /* accommodate applications that hand us a signature type when they
          * should be handing us a cipher type */
         case SEC_OID_PKCS1_MD5_WITH_RSA_ENCRYPTION:
@@ -906,6 +910,28 @@ seckey_ExtractPublicKey(const CERTSubjectPublicKeyInfo *spki)
                 }
 
                 rv = SECITEM_CopyItem(arena, &pubk->u.slhdsa.publicValue, &newOs);
+                if (rv != SECSuccess) {
+                    break;
+                }
+                return pubk;
+            case SEC_OID_MLDSA65_ED25519_SHA512_PUBLIC_KEY:
+                /* A basic consistency check on inputs. */
+                if (spki->algorithm.parameters.len != 0 && newOs.len == 0) {
+                    PORT_SetError(SEC_ERROR_INPUT_LEN);
+                    break;
+                }
+
+                pubk->keyType = mldsa65Ed25519Key;
+                pubk->u.mldsa65ed25519.size = 0;
+
+                oiddata = SECOID_FindOIDByTag(tag);
+                if (!oiddata) {
+                    break;
+                }
+
+                rv = SECITEM_CopyItem(arena,
+                                      &pubk->u.mldsa65ed25519.publicValue,
+                                      &newOs);
                 if (rv != SECSuccess) {
                     break;
                 }
@@ -1383,6 +1409,9 @@ SECKEY_PublicKeyStrengthInBits(const SECKEYPublicKey *pubk)
         case slhdsaKey:
             bitSize = SECKEY_SLHDSAParamsToKeySize(pubk->u.slhdsa.paramSet);
             break;
+        case mldsa65Ed25519Key:
+            bitSize = 192;
+            break;
         default:
             PORT_SetError(SEC_ERROR_INVALID_KEY);
             break;
@@ -1638,6 +1667,11 @@ SECKEY_CopyPublicKey(const SECKEYPublicKey *pubk)
             copyk->u.slhdsa.size = pubk->u.slhdsa.size;
             rv = SECITEM_CopyItem(arena, &copyk->u.slhdsa.publicValue,
                                   &pubk->u.slhdsa.publicValue);
+            break;
+        case mldsa65Ed25519Key:
+            copyk->u.mldsa65ed25519.size = pubk->u.mldsa65ed25519.size;
+            rv = SECITEM_CopyItem(arena, &copyk->u.mldsa65ed25519.publicValue,
+                                  &pubk->u.mldsa65ed25519.publicValue);
             break;
         case nullKey:
             return copyk;
@@ -1918,6 +1952,21 @@ SECKEY_ConvertToPublicKey(SECKEYPrivateKey *privk)
                 }
             }
             return pubk;
+        case mldsa65Ed25519Key:
+            rv = PK11_ReadAttribute(privk->pkcs11Slot, privk->pkcs11ID,
+                                    CKA_VALUE, arena, &pubk->u.mldsa65ed25519.publicValue);
+            if (rv != SECSuccess || pubk->u.mldsa65ed25519.publicValue.len == 0) {
+                pubKeyHandle = seckey_FindPublicKeyHandle(privk, pubk);
+                if (pubKeyHandle == CK_INVALID_HANDLE) {
+                    break;
+                }
+                rv = PK11_ReadAttribute(privk->pkcs11Slot, pubKeyHandle,
+                                        CKA_VALUE, arena, &pubk->u.mldsa65ed25519.publicValue);
+                if (rv != SECSuccess) {
+                    break;
+                }
+            }
+            return pubk;
 
         default:
             break;
@@ -2094,6 +2143,30 @@ seckey_CreateSubjectPublicKeyInfo_helper(SECKEYPublicKey *pubk)
 
                 rv = SECITEM_CopyItem(arena, &spki->subjectPublicKey,
                                       &pubk->u.slhdsa.publicValue);
+
+                if (rv == SECSuccess) {
+                    /*
+                     * The stored value is supposed to be a BIT_STRING,
+                     * so convert the length.
+                     */
+                    spki->subjectPublicKey.len <<= 3;
+                    /*
+                     * We got a good one; return it.
+                     */
+                    return spki;
+                }
+                break;
+            case mldsa65Ed25519Key:
+                tag = SEC_OID_MLDSA65_ED25519_SHA512_PUBLIC_KEY;
+                rv = SECOID_SetAlgorithmID(arena, &spki->algorithm,
+                                           tag,
+                                           &params);
+                if (rv != SECSuccess) {
+                    break;
+                }
+
+                rv = SECITEM_CopyItem(arena, &spki->subjectPublicKey,
+                                      &pubk->u.mldsa65ed25519.publicValue);
 
                 if (rv == SECSuccess) {
                     /*
