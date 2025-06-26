@@ -55,6 +55,9 @@ pk11_MakeIDFromPublicKey(SECKEYPublicKey *pubKey)
         case slhdsaKey:
             pubKeyIndex = &pubKey->u.slhdsa.publicValue;
             break;
+        case mldsa65Ed25519Key:
+            pubKeyIndex = &pubKey->u.mldsa65ed25519.publicValue;
+            break;
 
         default:
             return NULL;
@@ -301,6 +304,14 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
                               pubKey->u.slhdsa.publicValue.len);
                 attrs++;
                 break;
+            case mldsa65Ed25519Key:
+                keyType = CKK_SLH_DSA;
+                PK11_SETATTRS(attrs, CKA_VERIFY, &cktrue, sizeof(CK_BBOOL));
+                attrs++;
+                PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.slhdsa.publicValue.data,
+                              pubKey->u.slhdsa.publicValue.len);
+                attrs++;
+                break;
             default:
                 if (ckaId) {
                     SECITEM_FreeItem(ckaId, PR_TRUE);
@@ -312,7 +323,8 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
         PORT_Assert(templateCount <= (sizeof(theTemplate) / sizeof(CK_ATTRIBUTE)));
         if (pubKey->keyType != ecKey && pubKey->keyType != kyberKey &&
             pubKey->keyType != edKey && pubKey->keyType != ecMontKey &&
-            pubKey->keyType != mldsaKey && pubKey->keyType != slhdsaKey) {
+            pubKey->keyType != mldsaKey && pubKey->keyType != slhdsaKey &&
+            pubKey->keyType != mldsa65Ed25519Key) {
             PORT_Assert(signedattr);
             signedcount = attrs - signedattr;
             for (attrs = signedattr; signedcount; attrs++, signedcount--) {
@@ -724,6 +736,9 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
             case CKK_SLH_DSA:
                 keyType = slhdsaKey;
                 break;
+            case CKK_MLDSA65_ED25519:
+                keyType = mldsa65Ed25519Key;
+                break;
             default:
                 PORT_SetError(SEC_ERROR_BAD_KEY);
                 return NULL;
@@ -937,6 +952,25 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
             if (crv != CKR_OK)
                 break;
             break;
+        case mldsa65Ed25519Key:
+            PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
+            attrs++;
+            templateCount = attrs - template;
+            PR_ASSERT(templateCount <= sizeof(template) / sizeof(CK_ATTRIBUTE));
+            crv = PK11_GetAttributes(tmp_arena, slot, id, template, templateCount);
+            if (crv != CKR_OK)
+                break;
+
+            if ((keyClass != CKO_PUBLIC_KEY) ||
+                (pk11KeyType != CKK_MLDSA65_ED25519)) {
+                crv = CKR_OBJECT_HANDLE_INVALID;
+                break;
+            }
+
+            crv = pk11_Attr2SecItem(arena, value, &pubKey->u.mldsa65ed25519.publicValue);
+            if (crv != CKR_OK)
+                break;
+            break;
         case kyberKey:
             value = attrs;
             PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
@@ -1047,6 +1081,9 @@ PK11_MakePrivKey(PK11SlotInfo *slot, KeyType keyType,
                 break;
             case CKK_SLH_DSA:
                 keyType = slhdsaKey;
+                break;
+            case CKK_MLDSA65_ED25519:
+                keyType = mldsa65Ed25519Key;
                 break;
             default:
                 break;
@@ -1475,6 +1512,17 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
         { CKA_MODIFIABLE, NULL, 0 },
     };
 
+    CK_ATTRIBUTE mlDsa65Ed25519Sha512PubTemplate[] = {
+        { CKA_PARAMETER_SET, NULL, 0 },
+        { CKA_TOKEN, NULL, 0 },
+        { CKA_DERIVE, NULL, 0 },
+        { CKA_WRAP, NULL, 0 },
+        { CKA_VERIFY, NULL, 0 },
+        { CKA_VERIFY_RECOVER, NULL, 0 },
+        { CKA_ENCRYPT, NULL, 0 },
+        { CKA_MODIFIABLE, NULL, 0 },
+    };
+
     CK_ATTRIBUTE kyberPubTemplate[] = {
         { CKA_NSS_PARAMETER_SET, NULL, 0 },
         { CKA_TOKEN, NULL, 0 },
@@ -1747,6 +1795,13 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             pubTemplate = slhDsaPubTemplate;
             keyType = slhdsaKey;
             test_mech.mechanism = CKM_SLH_DSA;
+            break;
+        case CKM_MLDSA65_ED25519:
+            attrs = mlDsa65Ed25519Sha512PubTemplate;
+            attrs++;
+            pubTemplate = mlDsa65Ed25519Sha512PubTemplate;
+            keyType = mldsa65Ed25519Key;
+            test_mech.mechanism = CKM_MLDSA65_ED25519;
             break;
         default:
             PORT_SetError(SEC_ERROR_BAD_KEY);
@@ -2109,6 +2164,12 @@ SECKEY_SetPublicValue(SECKEYPrivateKey *privKey, SECItem *publicValue)
             rv = PK11_ReadAttribute(slot, privKeyID, CKA_VALUE,
                                     arena, &pubKey.u.slhdsa.publicValue);
             break;
+        case mldsa65Ed25519Key:
+            pubKey.u.mldsa65ed25519.publicValue = *publicValue;
+            pubKey.u.mldsa65ed25519.size = 0;
+            rv = PK11_ReadAttribute(slot, privKeyID, CKA_VALUE,
+                                    arena, &pubKey.u.mldsa65ed25519.publicValue);
+            break;
     }
     if (rv == SECSuccess) {
         rv = PK11_ImportPublicKey(slot, &pubKey, PR_TRUE);
@@ -2175,6 +2236,7 @@ PK11_ImportEncryptedPrivateKeyInfoAndReturnKey(PK11SlotInfo *slot,
     CK_ATTRIBUTE_TYPE edUsage[] = { CKA_SIGN };
     CK_ATTRIBUTE_TYPE mldsaUsage[] = { CKA_SIGN };
     CK_ATTRIBUTE_TYPE slhdsaUsage[] = { CKA_SIGN };
+    CK_ATTRIBUTE_TYPE mldsa65ed25519Usage[] = { CKA_SIGN };
     if ((epki == NULL) || (pwitem == NULL))
         return SECFailure;
 
@@ -2247,6 +2309,11 @@ PK11_ImportEncryptedPrivateKeyInfoAndReturnKey(PK11SlotInfo *slot,
         case slhdsaKey:
             key_type = CKK_SLH_DSA;
             usage = slhdsaUsage;
+            usageCount = 1;
+            break;
+        case mldsa65Ed25519Key:
+            key_type = CKK_MLDSA65_ED25519;
+            usage = mldsa65ed25519Usage;
             usageCount = 1;
             break;
     }

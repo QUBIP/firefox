@@ -59,6 +59,7 @@ const PK11DefaultArrayEntry PK11_DefaultArray[] = {
     { "Random Num Generator", SECMOD_RANDOM_FLAG, CKM_FAKE_RANDOM },
     { "ML-DSA", SECMOD_MLDSA_FLAG, CKM_ML_DSA },
     { "SLH-DSA", SECMOD_SLHDSA_FLAG, CKM_SLH_DSA },
+    { "MLDSA65-ED25519", SECMOD_MLDSA65_ED25519_FLAG, CKM_MLDSA65_ED25519},
 };
 const int num_pk11_default_mechanisms =
     sizeof(PK11_DefaultArray) / sizeof(PK11_DefaultArray[0]);
@@ -98,7 +99,8 @@ static PK11SlotList
     pk11_sha256SlotList,
     pk11_sha512SlotList, /* slots do SHA512 and SHA384 */
     pk11_mldsaSlotList,
-    pk11_slhdsaSlotList;
+    pk11_slhdsaSlotList,
+    pk11_mldsa65Ed25519SlotList;
 
 /************************************************************
  * Generic Slot List and Slot List element manipulations
@@ -855,6 +857,7 @@ PK11_InitSlotLists(void)
     pk11_InitSlotListStatic(&pk11_sha512SlotList);
     pk11_InitSlotListStatic(&pk11_mldsaSlotList);
     pk11_InitSlotListStatic(&pk11_slhdsaSlotList);
+    pk11_InitSlotListStatic(&pk11_mldsa65Ed25519SlotList);
     return SECSuccess;
 }
 
@@ -883,6 +886,7 @@ PK11_DestroySlotLists(void)
     pk11_FreeSlotListStatic(&pk11_sha512SlotList);
     pk11_FreeSlotListStatic(&pk11_mldsaSlotList);
     pk11_FreeSlotListStatic(&pk11_slhdsaSlotList);
+    pk11_FreeSlotListStatic(&pk11_mldsa65Ed25519SlotList);
     return;
 }
 
@@ -976,6 +980,8 @@ PK11_GetSlotList(CK_MECHANISM_TYPE type)
             return &pk11_mldsaSlotList;
         case CKM_SLH_DSA:
             return &pk11_slhdsaSlotList;
+        case CKM_MLDSA65_ED25519:
+            return &pk11_mldsa65Ed25519SlotList;
     }
     return NULL;
 }

@@ -187,6 +187,11 @@ PK11_IsUserCert(PK11SlotInfo *slot, CERTCertificate *cert,
                               pubKey->u.slhdsa.publicValue.data,
                               pubKey->u.slhdsa.publicValue.len);
                 break;
+            case mldsa65Ed25519Key:
+                PK11_SETATTRS(&theTemplate, CKA_VALUE,
+                              pubKey->u.mldsa65ed25519.publicValue.data,
+                              pubKey->u.mldsa65ed25519.publicValue.len);
+                break;
             case keaKey:
             case fortezzaKey:
             case kyberKey:
@@ -199,9 +204,12 @@ PK11_IsUserCert(PK11SlotInfo *slot, CERTCertificate *cert,
             SECKEY_DestroyPublicKey(pubKey);
             return PR_FALSE;
         }
-        if (pubKey->keyType != ecKey && pubKey->keyType != edKey &&
-            pubKey->keyType != ecMontKey && pubKey->keyType != mldsaKey &&
-            pubKey->keyType != slhdsaKey) {
+        if (pubKey->keyType != ecKey &&
+            pubKey->keyType != edKey &&
+            pubKey->keyType != ecMontKey &&
+            pubKey->keyType != mldsaKey &&
+            pubKey->keyType != slhdsaKey &&
+            pubKey->keyType != mldsa65Ed25519Key) {
             pk11_SignedToUnsigned(&theTemplate);
         }
         if (pk11_FindObjectByTemplate(slot, &theTemplate, 1) != CK_INVALID_HANDLE) {
@@ -1136,6 +1144,9 @@ PK11_GetPubIndexKeyID(CERTCertificate *cert)
             break;
         case slhdsaKey:
             newItem = SECITEM_DupItem(&pubk->u.slhdsa.publicValue);
+            break;
+        case mldsa65Ed25519Key:
+            newItem = SECITEM_DupItem(&pubk->u.mldsa65ed25519.publicValue);
             break;
         case fortezzaKey:
         default:
