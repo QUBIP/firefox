@@ -57,6 +57,9 @@ PK11_GetPublicValueFromPublicKey(const SECKEYPublicKey *pubKey)
         case slhdsaKey:
             pubKeyIndex = &pubKey->u.slhdsa.publicValue;
             break;
+        case mldsa65Ed25519Key:
+            pubKeyIndex = &pubKey->u.mldsa65ed25519.publicValue;
+            break;
         /* explicitly put unsupported keys here. The
          * compiler will  tell you when you need to
          * add switch statements */
@@ -422,6 +425,14 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
                 attrs++;
                 PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.slhdsa.publicValue.data,
                               pubKey->u.slhdsa.publicValue.len);
+                attrs++;
+                break;
+            case mldsa65Ed25519Key:
+                keyType = CKK_MLDSA65_ED25519;
+                PK11_SETATTRS(attrs, CKA_VERIFY, &cktrue, sizeof(CK_BBOOL));
+                attrs++;
+                PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.mldsa65ed25519.publicValue.data,
+                              pubKey->u.mldsa65ed25519.publicValue.len);
                 attrs++;
                 break;
             default:
@@ -1034,6 +1045,25 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
             if (crv != CKR_OK)
                 break;
             break;
+        case mldsa65Ed25519Key:
+            PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
+            attrs++;
+            templateCount = attrs - template;
+            PR_ASSERT(templateCount <= sizeof(template) / sizeof(CK_ATTRIBUTE));
+            crv = PK11_GetAttributes(tmp_arena, slot, id, template, templateCount);
+            if (crv != CKR_OK)
+                break;
+
+            if ((keyClass != CKO_PUBLIC_KEY) ||
+                (pk11KeyType != CKK_MLDSA65_ED25519)) {
+                crv = CKR_OBJECT_HANDLE_INVALID;
+                break;
+            }
+
+            crv = pk11_Attr2SecItem(arena, value, &pubKey->u.mldsa65ed25519.publicValue);
+            if (crv != CKR_OK)
+                break;
+            break;
         case kyberKey:
             value = attrs;
             PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
@@ -1561,6 +1591,17 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
         { CKA_MODIFIABLE, NULL, 0 },
     };
 
+    CK_ATTRIBUTE mlDsa65Ed25519Sha512PubTemplate[] = {
+        { CKA_PARAMETER_SET, NULL, 0 },
+        { CKA_TOKEN, NULL, 0 },
+        { CKA_DERIVE, NULL, 0 },
+        { CKA_WRAP, NULL, 0 },
+        { CKA_VERIFY, NULL, 0 },
+        { CKA_VERIFY_RECOVER, NULL, 0 },
+        { CKA_ENCRYPT, NULL, 0 },
+        { CKA_MODIFIABLE, NULL, 0 },
+    };
+
     CK_ATTRIBUTE kyberPubTemplate[] = {
         { CKA_NSS_PARAMETER_SET, NULL, 0 },
         { CKA_TOKEN, NULL, 0 },
@@ -1847,6 +1888,13 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             pubTemplate = slhDsaPubTemplate;
             keyType = slhdsaKey;
             test_mech.mechanism = CKM_SLH_DSA;
+            break;
+        case CKM_MLDSA65_ED25519_KEYGEN:
+            attrs = mlDsa65Ed25519Sha512PubTemplate;
+            attrs++;
+            pubTemplate = mlDsa65Ed25519Sha512PubTemplate;
+            keyType = mldsa65Ed25519Key;
+            test_mech.mechanism = CKM_MLDSA65_ED25519;
             break;
         default:
             PORT_SetError(SEC_ERROR_BAD_KEY);
@@ -2232,6 +2280,12 @@ SECKEY_SetPublicValue(SECKEYPrivateKey *privKey, const SECItem *publicValue)
             pubKey.u.slhdsa.size = 0;
             rv = PK11_ReadAttribute(slot, privKeyID, CKA_VALUE,
                                     arena, &pubKey.u.slhdsa.publicValue);
+            break;
+        case mldsa65Ed25519Key:
+            pubKey.u.mldsa65ed25519.publicValue = *publicValue;
+            pubKey.u.mldsa65ed25519.size = 0;
+            rv = PK11_ReadAttribute(slot, privKeyID, CKA_VALUE,
+                                    arena, &pubKey.u.mldsa65ed25519.publicValue);
             break;
     }
     if (rv == SECSuccess) {
