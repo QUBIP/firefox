@@ -86,6 +86,7 @@ const getSecurityLevel = signatureName => {
     case "ML-DSA-65":
     case "SLH-DSA-SHAKE-192S":
     case "SLH-DSA-SHAKE-192F":
+    case "MLDSA65-Ed25519-SHA512":
       return "Level 3 (NIST)";
     case "ML-DSA-87":
     case "SLH-DSA-SHAKE-256S":
@@ -203,6 +204,11 @@ export const adjustCertInformation = cert => {
           createEntryItem(
             "slhdsa-public-value",
             cert.subjectPublicKeyInfo.seedRoot,
+            true
+          ),
+          createEntryItem(
+            "composite-mldsa-public-value",
+            cert.subjectPublicKeyInfo.blob,
             true
           ),
         ].filter(elem => elem != null);
