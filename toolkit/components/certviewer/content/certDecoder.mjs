@@ -9,6 +9,7 @@ import {
   RSAPublicKey,
   MLDSAPublicKey,
   SLHDSAPublicKey,
+  CompositeMLDSAPublicKey,
 } from "./vendor/pkijs.js";
 
 const getTimeZone = () => {
@@ -60,6 +61,15 @@ const getPublicKeyInfo = x509 => {
   }
   if (publicKey instanceof SLHDSAPublicKey) {
     let keyHex = publicKey.seedRoot.valueBlock.valueHex;
+    let keyBytes = new Uint8Array(keyHex);
+    return {
+      kty: publicKey.alg,
+      keysize: keyBytes.length,
+      rhoT1: hashify(keyHex),
+    };
+  }
+  if (publicKey instanceof CompositeMLDSAPublicKey) {
+    let keyHex = publicKey.blob.valueBlock.valueHex;
     let keyBytes = new Uint8Array(keyHex);
     return {
       kty: publicKey.alg,
@@ -1163,6 +1173,7 @@ const strings = {
     "2.16.840.1.101.3.4.3.29": "SLH-DSA-SHAKE-192F",
     "2.16.840.1.101.3.4.3.30": "SLH-DSA-SHAKE-256S",
     "2.16.840.1.101.3.4.3.31": "SLH-DSA-SHAKE-256F",
+    "2.16.840.1.114027.80.9.1.11": "MLDSA65-Ed25519-SHA512",
   },
 
   aia: {

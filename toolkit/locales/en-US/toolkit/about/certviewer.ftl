@@ -49,6 +49,7 @@ certificate-viewer-protocol = Protocol
 certificate-viewer-public-value = Public Value
 certificate-viewer-mldsa-public-value = Public Value
 certificate-viewer-slhdsa-public-value = Public Value
+certificate-viewer-composite-mldsa-public-value = Public Value
 certificate-viewer-purposes = Purposes
 certificate-viewer-qualifier = Qualifier
 certificate-viewer-qualifiers = Qualifiers
