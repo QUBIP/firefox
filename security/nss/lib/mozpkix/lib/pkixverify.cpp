@@ -59,6 +59,9 @@ VerifySignedData(TrustDomain& trustDomain,
     case der::PublicKeyAlgorithm::SLHDSA:
       return trustDomain.VerifySLHDSASignedData(signedData.data,
           digestAlgorithm, signedData.signature, signerSubjectPublicKeyInfo);
+    case der::PublicKeyAlgorithm::MLDSA65_ED25519:
+      return trustDomain.VerifyMLDSA65ED25519SignedData(signedData.data,
+          digestAlgorithm, signedData.signature, signerSubjectPublicKeyInfo);
     MOZILLA_PKIX_UNREACHABLE_DEFAULT_ENUM
   }
 }

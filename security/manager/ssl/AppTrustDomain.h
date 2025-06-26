@@ -90,6 +90,11 @@ class AppTrustDomain final : public mozilla::pkix::TrustDomain {
       mozilla::pkix::Input signature,
       mozilla::pkix::Input subjectPublicKeyInfo) override;
 
+  virtual Result VerifyMLDSA65ED25519SignedData(
+      mozilla::pkix::Input data, mozilla::pkix::DigestAlgorithm digestAlgorithm,
+      mozilla::pkix::Input signature,
+      mozilla::pkix::Input subjectPublicKeyInfo) override;
+
  private:
   nsTArray<Span<const uint8_t>> mTrustedRoots;
   nsTArray<Span<const uint8_t>> mAddonsIntermediates;

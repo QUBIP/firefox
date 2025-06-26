@@ -1098,6 +1098,13 @@ Result VerifySignedDataWithCache(
       result = VerifySLHDSASignedDataNSS(data, digestAlgorithm, signature,
                                          subjectPublicKeyInfo, pinArg);
       break;
+    case der::PublicKeyAlgorithm::MLDSA65_ED25519:
+      result = VerifyMLDSA65ED25519SignedDataNSS(data,
+                                                 digestAlgorithm,
+                                                 signature,
+                                                 subjectPublicKeyInfo,
+                                                 pinArg);
+      break;
     default:
       MOZ_ASSERT_UNREACHABLE("unhandled public key algorithm");
       return Result::FATAL_ERROR_LIBRARY_FAILURE;

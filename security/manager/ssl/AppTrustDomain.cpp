@@ -337,6 +337,16 @@ pkix::Result AppTrustDomain::VerifySLHDSASignedData(
                                    subjectPublicKeyInfo, nullptr);
 }
 
+pkix::Result AppTrustDomain::VerifyMLDSA65ED25519SignedData(
+    Input data, DigestAlgorithm digestAlgorithm, Input signature,
+    Input subjectPublicKeyInfo) {
+  return VerifyMLDSA65ED25519SignedDataNSS(data,
+                                           digestAlgorithm,
+                                           signature,
+                                           subjectPublicKeyInfo,
+                                           nullptr);
+}
+
 pkix::Result AppTrustDomain::CheckValidityIsAcceptable(
     Time /*notBefore*/, Time /*notAfter*/, EndEntityOrCA /*endEntityOrCA*/,
     KeyPurposeId /*keyPurpose*/) {

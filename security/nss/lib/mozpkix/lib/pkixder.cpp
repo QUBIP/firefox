@@ -265,6 +265,12 @@ SignatureAlgorithmIdentifierValue(Reader& input,
     0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1f
   };
 
+  // Params for MLDSA65-Ed25519-SHA512 signature
+  // python DottedOIDToCode.py id-MLDSA65-Ed25519-SHA512 2.16.840.1.114027.80.9.1.11
+  static const uint8_t id_MLDSA65_Ed25519_SHA512[] = {
+    0x60, 0x86, 0x48, 0x01, 0x86, 0xfa, 0x6b, 0x50, 0x09, 0x01, 0x0b
+  };
+
   // Matching is attempted based on a rough estimate of the commonality of the
   // algorithm, to minimize the number of MatchRest calls.
   if (algorithmID.MatchRest(sha256WithRSAEncryption)) {
@@ -318,6 +324,9 @@ SignatureAlgorithmIdentifierValue(Reader& input,
     algorithmID.MatchRest(id_slh_dsa_shake_256s) ||
     algorithmID.MatchRest(id_slh_dsa_shake_256f)) {
     publicKeyAlgorithm = PublicKeyAlgorithm::SLHDSA;
+    digestAlgorithm = DigestAlgorithm::no_digest;
+  } else if (algorithmID.MatchRest(id_MLDSA65_Ed25519_SHA512)) {
+    publicKeyAlgorithm = PublicKeyAlgorithm::MLDSA65_ED25519;
     digestAlgorithm = DigestAlgorithm::no_digest;
   } else {
     return Result::ERROR_CERT_SIGNATURE_ALGORITHM_DISABLED;
