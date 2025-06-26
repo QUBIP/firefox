@@ -731,6 +731,9 @@ nsCString getSignatureName(uint32_t aSignatureScheme) {
     case ssl_sig_mldsa87:
       signatureName = "ML-DSA-87"_ns;
       break;
+    case ssl_sig_mldsa65_ed25519:
+      signatureName = "MLDSA65-ED25519"_ns;
+      break;
     // All other groups are not enabled in Firefox. See sEnabledSignatureSchemes
     // in nsNSSIOLayer.cpp.
     default:
@@ -1074,6 +1077,9 @@ void HandshakeCallback(PRFileDesc* fd, void* client_data) {
           /* TODO: add auth_mldsa_key_size_full in ssl/metrics.yaml
           glean::ssl::auth_mldsa_key_size_full.AccumulateSingleSample(
               NonECCKeySize(channelInfo.authKeyBits)); */
+          break;
+        case ssl_auth_mldsa65_ed25519:
+          /* TODO: metrics */
           break;
         default:
           MOZ_CRASH("impossible auth algorithm");
