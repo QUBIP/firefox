@@ -305,11 +305,11 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
                 attrs++;
                 break;
             case mldsa65Ed25519Key:
-                keyType = CKK_SLH_DSA;
+                keyType = CKK_MLDSA65_ED25519;
                 PK11_SETATTRS(attrs, CKA_VERIFY, &cktrue, sizeof(CK_BBOOL));
                 attrs++;
-                PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.slhdsa.publicValue.data,
-                              pubKey->u.slhdsa.publicValue.len);
+                PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.mldsa65ed25519.publicValue.data,
+                              pubKey->u.mldsa65ed25519.publicValue.len);
                 attrs++;
                 break;
             default:
@@ -919,7 +919,7 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
                 crv = CKR_OBJECT_HANDLE_INVALID;
                 break;
             }
-            pubKey->u.mldsa.paramSet = (CK_ML_DSA_PARAMETER_SET_TYPE)mldsaParams->pValue;
+            pubKey->u.mldsa.paramSet = *(CK_ML_DSA_PARAMETER_SET_TYPE *)mldsaParams->pValue;
 
             crv = pk11_Attr2SecItem(arena, value, &pubKey->u.mldsa.publicValue);
             if (crv != CKR_OK)
@@ -1796,7 +1796,7 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             keyType = slhdsaKey;
             test_mech.mechanism = CKM_SLH_DSA;
             break;
-        case CKM_MLDSA65_ED25519:
+        case CKM_MLDSA65_ED25519_KEYGEN:
             attrs = mlDsa65Ed25519Sha512PubTemplate;
             attrs++;
             pubTemplate = mlDsa65Ed25519Sha512PubTemplate;
