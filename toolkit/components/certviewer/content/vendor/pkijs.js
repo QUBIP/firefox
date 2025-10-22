@@ -8910,7 +8910,7 @@ class PublicKeyInfo extends PkiObject {
                     /* Already a bitstring */
                     this._parsedKey = new SLHDSAPublicKey({ seedRoot: this.subjectPublicKey, alg: "SLH-DSA-SHAKE-256F" });
                     break;
-                case "2.16.840.1.114027.80.9.1.11":
+                case "1.3.6.1.5.5.7.6.48":
                     this._parsedKey = new CompositeMLDSAPublicKey({ blob: this.subjectPublicKey, alg: "MLDSA65-Ed25519-SHA512" });
                     break;
             }
@@ -9007,7 +9007,7 @@ class PublicKeyInfo extends PkiObject {
             case "2.16.840.1.101.3.4.3.31":
                 jwk.kty = "SLH-DSA-SHAKE-256F";
                 break;
-            case "2.16.840.1.114027.80.9.1.11":
+            case "1.3.6.1.5.5.7.6.48":
                 jwk.kty = "MLDSA65-Ed25519-SHA512";
                 break;
         }
@@ -9098,7 +9098,7 @@ class PublicKeyInfo extends PkiObject {
                 case "MLDSA65-Ed25519-SHA512":
                     this.parsedKey = new CompositeMLDSAPublicKey({ json });
                     this.algorithm = new AlgorithmIdentifier({
-                        algorithmId: "2.16.840.1.114027.80.9.1.11",
+                        algorithmId: "1.3.6.1.5.5.7.6.48",
                         algorithmParams: new Null()
                     });
                     break;
