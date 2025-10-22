@@ -266,9 +266,9 @@ SignatureAlgorithmIdentifierValue(Reader& input,
   };
 
   // Params for MLDSA65-Ed25519-SHA512 signature
-  // python DottedOIDToCode.py id-MLDSA65-Ed25519-SHA512 2.16.840.1.114027.80.9.1.11
+  // python DottedOIDToCode.py id-MLDSA65-Ed25519-SHA512 1.3.6.1.5.5.7.6.48
   static const uint8_t id_MLDSA65_Ed25519_SHA512[] = {
-    0x60, 0x86, 0x48, 0x01, 0x86, 0xfa, 0x6b, 0x50, 0x09, 0x01, 0x0b
+    0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x06, 0x30
   };
 
   // Matching is attempted based on a rough estimate of the commonality of the
