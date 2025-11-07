@@ -156,6 +156,13 @@ pkix::Result QWACTrustDomain::VerifyMLDSASignedData(
                                   subjectPublicKeyInfo, nullptr);
 }
 
+pkix::Result QWACTrustDomain::VerifySLHDSASignedData(
+    Input data, DigestAlgorithm digestAlgorithm, Input signature,
+    Input subjectPublicKeyInfo) {
+  return VerifySLHDSASignedDataNSS(data, digestAlgorithm, signature,
+                                   subjectPublicKeyInfo, nullptr);
+}
+
 pkix::Result QWACTrustDomain::CheckValidityIsAcceptable(
     Time /*notBefore*/, Time /*notAfter*/, EndEntityOrCA /*endEntityOrCA*/,
     KeyPurposeId /*keyPurpose*/) {
