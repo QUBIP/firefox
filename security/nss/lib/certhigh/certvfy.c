@@ -182,6 +182,15 @@ checkKeyParams(const SECAlgorithmID *sigAlgorithm, const SECKEYPublicKey *key)
                 PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
                 return SECFailure;
             }
+        case SEC_OID_MLDSA65_ED25519_SHA512:
+            if (key->keyType != mldsa65Ed25519Key) {
+                PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
+                return SECFailure;
+            }
+            if (sigAlg != SEC_OID_MLDSA65_ED25519_SHA512) {
+                PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
+                return SECFailure;
+            }
         default:
             return SECSuccess;
     }
