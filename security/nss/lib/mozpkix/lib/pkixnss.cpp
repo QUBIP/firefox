@@ -362,14 +362,17 @@ VerifyMLDSASignedDataNSS(Input data,
 }
 
 Result
-VerifySLHDSASignedDataNSS(Input data, DigestAlgorithm digestAlgorithm,
-                          Input signature, Input subjectPublicKeyInfo, void* pkcs11PinArg)
+VerifySLHDSASignedDataNSS(Input data,
+                          DigestAlgorithm digestAlgorithm,
+                          Input signature,
+                          Input subjectPublicKeyInfo,
+                          void* pkcs11PinArg)
 {
   ScopedSECKEYPublicKey publicKey;
   SECKEYPublicKey *pubk = NULL;
-  SECOidTag signaturePolicyTag = SEC_OID_UNKNOWN;
+  SECOidTag signaturePolicyTag, hashPolicyTag;
   Result rv = SubjectPublicKeyInfoToSECKEYPublicKey(subjectPublicKeyInfo,
-      publicKey);
+                                                    publicKey);
   if (rv != Success) {
     return rv;
   }
@@ -380,33 +383,20 @@ VerifySLHDSASignedDataNSS(Input data, DigestAlgorithm digestAlgorithm,
   CK_MECHANISM_TYPE mechanism;
 
   switch (pubk->u.slhdsa.paramSet) {
-    case CKP_SLH_DSA_SHAKE_128S:
-      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_128S_SIGNATURE;
-      break;
-    case CKP_SLH_DSA_SHAKE_128F:
-      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_128F_SIGNATURE;
-      break;
-    case CKP_SLH_DSA_SHAKE_192S:
-      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_192S_SIGNATURE;
-      break;
-    case CKP_SLH_DSA_SHAKE_192F:
-      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_192F_SIGNATURE;
-      break;
-    case CKP_SLH_DSA_SHAKE_256S:
-      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_256S_SIGNATURE;
-      break;
-    case CKP_SLH_DSA_SHAKE_256F:
-      signaturePolicyTag = SEC_OID_SLHDSA_SHAKE_256F_SIGNATURE;
+    case SEC_OID_SLH_DSA_SHAKE_128S:
+    case SEC_OID_SLH_DSA_SHAKE_128F:
+    case SEC_OID_SLH_DSA_SHAKE_192S:
+    case SEC_OID_SLH_DSA_SHAKE_192F:
+    case SEC_OID_SLH_DSA_SHAKE_256S:
+    case SEC_OID_SLH_DSA_SHAKE_256F:
+      mechanism = CKM_NISEC_SLH_DSA;
+      signaturePolicyTag = pubk->u.slhdsa.paramSet;
       break;
     default:
       /* Should never reach here */
       break;
   }
 
-  /* TODO: fix here */
-  mechanism = CKM_SLH_DSA;
-
-  SECOidTag hashPolicyTag;
   switch (digestAlgorithm) {
     case DigestAlgorithm::no_digest:
       hashPolicyTag = SEC_OID_UNKNOWN;
