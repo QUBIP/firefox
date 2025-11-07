@@ -423,8 +423,9 @@ VerifyMLDSA65ED25519SignedDataNSS(Input data,
   ScopedSECKEYPublicKey publicKey;
   SECKEYPublicKey *pubk = NULL;
   SECOidTag signaturePolicyTag = SEC_OID_UNKNOWN;
+  SECOidTag hashPolicyTag = SEC_OID_UNKNOWN;
   Result rv = SubjectPublicKeyInfoToSECKEYPublicKey(subjectPublicKeyInfo,
-      publicKey);
+                                                    publicKey);
   if (rv != Success) {
     return rv;
   }
@@ -432,11 +433,10 @@ VerifyMLDSA65ED25519SignedDataNSS(Input data,
   pubk = publicKey.get();
   SECItem signatureItem(UnsafeMapInputToSECItem(signature));
   SECItem dataItem(UnsafeMapInputToSECItem(data));
-  CK_MECHANISM_TYPE mechanism = CKM_MLDSA65_ED25519;
+  CK_MECHANISM_TYPE mechanism = CKM_NISEC_MLDSA65_ED25519;
 
   signaturePolicyTag = SEC_OID_MLDSA65_ED25519_SHA512_SIGNATURE;
 
-  SECOidTag hashPolicyTag;
   switch (digestAlgorithm) {
     case DigestAlgorithm::no_digest:
       hashPolicyTag = SEC_OID_UNKNOWN;
