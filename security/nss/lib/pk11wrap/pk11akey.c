@@ -108,6 +108,9 @@ pk11_getKeyTypeFromPKCS11KeyType(CK_KEY_TYPE pk11KeyType)
         case CKK_NISEC_SLH_DSA:
             keyType = slhdsaKey;
             break;
+        case CKK_NISEC_MLDSA65_ED25519:
+            keyType = mldsa65Ed25519Key;
+            break;
         default:
             PORT_SetError(SEC_ERROR_BAD_KEY);
             break;
@@ -153,6 +156,9 @@ pk11_getPKCS11KeyTypeFromKeyType(KeyType keyType)
             break;
         case slhdsaKey:
             pk11KeyType = CKK_NISEC_SLH_DSA;
+            break;
+        case mldsa65Ed25519Key:
+            pk11KeyType = CKK_NISEC_MLDSA65_ED25519;
             break;
         /* explicitly put unsupported keys here. The
          * compiler will  tell you when you need to
@@ -439,7 +445,7 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
                 attrs++;
                 break;
             case mldsa65Ed25519Key:
-                keyType = CKK_MLDSA65_ED25519;
+                keyType = CKK_NISEC_MLDSA65_ED25519;
                 PK11_SETATTRS(attrs, CKA_VERIFY, &cktrue, sizeof(CK_BBOOL));
                 attrs++;
                 PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.mldsa65ed25519.publicValue.data,
@@ -1059,6 +1065,7 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
                 break;
             break;
         case mldsa65Ed25519Key:
+            value = attrs;
             PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
             attrs++;
             templateCount = attrs - template;
@@ -1068,7 +1075,7 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
                 break;
 
             if ((keyClass != CKO_PUBLIC_KEY) ||
-                (pk11KeyType != CKK_MLDSA65_ED25519)) {
+                (pk11KeyType != CKK_NISEC_MLDSA65_ED25519)) {
                 crv = CKR_OBJECT_HANDLE_INVALID;
                 break;
             }
@@ -1408,6 +1415,16 @@ pk11_loadPrivKeyWithFlags(PK11SlotInfo *slot, SECKEYPrivateKey *privKey,
             ap->type = CKA_SIGN;
             ap++;
             count++;
+            break;
+        case mldsa65Ed25519Key:
+            ap->type = CKA_VALUE;
+            ap++;
+            count++;
+            extra_count++;
+            ap->type = CKA_SIGN;
+            ap++;
+            count++;
+            extra_count++;
             break;
         case ecKey:
         case edKey:
@@ -1922,12 +1939,13 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             keyType = slhdsaKey;
             test_mech.mechanism = CKM_NISEC_SLH_DSA;
             break;
-        case CKM_MLDSA65_ED25519_KEYGEN:
+        case CKM_NISEC_MLDSA65_ED25519_KEY_PAIR_GEN:
+            /* no attrs to be pushed */
             attrs = mlDsa65Ed25519Sha512PubTemplate;
             attrs++;
             pubTemplate = mlDsa65Ed25519Sha512PubTemplate;
             keyType = mldsa65Ed25519Key;
-            test_mech.mechanism = CKM_MLDSA65_ED25519;
+            test_mech.mechanism = CKM_NISEC_MLDSA65_ED25519;
             break;
         default:
             PORT_SetError(SEC_ERROR_BAD_KEY);
@@ -1976,6 +1994,7 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             case CKM_ML_DSA:
             case CKM_NISEC_ML_DSA:
             case CKM_NISEC_SLH_DSA:
+            case CKM_NISEC_MLDSA65_ED25519:
                 mechanism_info.flags = CKF_SIGN | CKF_VERIFY;
                 break;
             case CKM_DH_PKCS_DERIVE:
@@ -2326,7 +2345,6 @@ SECKEY_SetPublicValue(SECKEYPrivateKey *privKey, const SECItem *publicValue)
             break;
         case mldsa65Ed25519Key:
             pubKey.u.mldsa65ed25519.publicValue = *publicValue;
-            pubKey.u.mldsa65ed25519.size = 0;
             rv = PK11_ReadAttribute(slot, privKeyID, CKA_VALUE,
                                     arena, &pubKey.u.mldsa65ed25519.publicValue);
             break;

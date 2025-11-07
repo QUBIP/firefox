@@ -208,8 +208,8 @@ PK11_GetKeyMechanism(CK_KEY_TYPE type)
             return CKM_NISEC_ML_DSA;
         case CKK_NISEC_SLH_DSA:
             return CKM_NISEC_SLH_DSA;
-        case CKK_MLDSA65_ED25519:
-            return CKM_MLDSA65_ED25519;
+        case CKK_NISEC_MLDSA65_ED25519:
+            return CKM_NISEC_MLDSA65_ED25519;
         case CKK_GENERIC_SECRET:
         default:
             return CKM_SHA_1_HMAC;
@@ -450,9 +450,9 @@ PK11_GetKeyType(CK_MECHANISM_TYPE type, unsigned long len)
         case CKM_NISEC_SLH_DSA_KEY_PAIR_GEN:
         case CKM_NISEC_SLH_DSA:
             return CKK_NISEC_SLH_DSA;
-        case CKM_MLDSA65_ED25519_KEYGEN:
-        case CKM_MLDSA65_ED25519:
-            return CKK_MLDSA65_ED25519;
+        case CKM_NISEC_MLDSA65_ED25519_KEY_PAIR_GEN:
+        case CKM_NISEC_MLDSA65_ED25519:
+            return CKK_NISEC_MLDSA65_ED25519;
         default:
             return pk11_lookup(type)->keyType;
     }
@@ -692,8 +692,8 @@ PK11_GetKeyGenWithSize(CK_MECHANISM_TYPE type, int size)
             return CKM_NISEC_ML_DSA_KEY_PAIR_GEN;
         case CKM_NISEC_SLH_DSA:
             return CKM_NISEC_SLH_DSA_KEY_PAIR_GEN;
-        case CKM_MLDSA65_ED25519:
-            return CKM_MLDSA65_ED25519_KEYGEN;
+        case CKM_NISEC_MLDSA65_ED25519:
+            return CKM_NISEC_MLDSA65_ED25519_KEY_PAIR_GEN;
         default:
             return pk11_lookup(type)->keyGen;
     }
@@ -1977,7 +1977,7 @@ PK11_MapSignKeyType(KeyType keyType)
         case slhdsaKey:
             return CKM_NISEC_SLH_DSA;
         case mldsa65Ed25519Key:
-            return CKM_MLDSA65_ED25519;
+            return CKM_NISEC_MLDSA65_ED25519;
         case dhKey:
         default:
             break;

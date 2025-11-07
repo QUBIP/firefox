@@ -606,6 +606,8 @@ PK11_SignatureLen(SECKEYPrivateKey *key)
             }
 
             return SECKEY_SLHDSAOidParamsToLen(paramSet, SECKEYSignatureType);
+        case mldsa65Ed25519Key:
+            return MLDSA65_ED25519_SIGNATURE_LEN;
         default:
             break;
     }

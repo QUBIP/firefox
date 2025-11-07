@@ -66,7 +66,7 @@ const PK11DefaultArrayEntry PK11_DefaultArray[] = {
 #endif
 
     { "SLH-DSA", SECMOD_SLHDSA_FLAG, CKM_NISEC_SLH_DSA },
-    { "MLDSA65-ED25519", SECMOD_MLDSA65_ED25519_FLAG, CKM_MLDSA65_ED25519},
+    { "MLDSA65-ED25519", SECMOD_MLDSA65_ED25519_FLAG, CKM_NISEC_MLDSA65_ED25519},
 };
 const int num_pk11_default_mechanisms =
     sizeof(PK11_DefaultArray) / sizeof(PK11_DefaultArray[0]);
@@ -1014,7 +1014,7 @@ PK11_GetSlotList(CK_MECHANISM_TYPE type)
             return &pk11_mldsaSlotList;
         case CKM_NISEC_SLH_DSA:
             return &pk11_slhdsaSlotList;
-        case CKM_MLDSA65_ED25519:
+        case CKM_NISEC_MLDSA65_ED25519:
             return &pk11_mldsa65Ed25519SlotList;
     }
     return NULL;
