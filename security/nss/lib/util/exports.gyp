@@ -17,6 +17,7 @@
             'eccutil.h',
             'hasht.h',
             'ml_dsat.h',
+            'slh_dsat.h',
             'kyber.h',
             'ml_dsat.h',
             'nssb64.h',
