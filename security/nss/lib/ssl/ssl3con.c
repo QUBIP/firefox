@@ -372,9 +372,7 @@ static const CK_MECHANISM_TYPE auth_alg_defs[] = {
 #else
     CKM_ML_DSA,            /* ssl_auth_mldsa */
 #endif
-#ifndef DISABLE_QUBIP_CHANGES
-    CKM_MLDSA65_ED25519,   /* ssl_auth_mldsa65_ed25519 */
-#endif
+    CKM_NISEC_MLDSA65_ED25519, /* ssl_auth_mldsa65_ed25519 */
     CKM_INVALID_MECHANISM  /* ssl_auth_tls13_any */
 };
 PR_STATIC_ASSERT(PR_ARRAY_SIZE(auth_alg_defs) == ssl_auth_size);

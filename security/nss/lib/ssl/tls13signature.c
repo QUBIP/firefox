@@ -71,6 +71,10 @@ tls_GetSignatureAlgorithmId(PLArenaPool *arena, SSLSignatureScheme scheme,
             algTag = SEC_OID_ML_DSA_87;
             hashAlgTag = SEC_OID_ML_DSA_87;
             break;
+        case ssl_sig_mldsa65_ed25519:
+            algTag = SEC_OID_MLDSA65_ED25519_SHA512;
+            hashAlgTag = SEC_OID_MLDSA65_ED25519_SHA512;
+            break;
 
         /* the following is unsupported in tls 1.3 and greater, just break.
          * We include them here explicitly so we get the compiler warning about
