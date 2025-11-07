@@ -195,6 +195,9 @@ checkedSignatureLen(const SECKEYPublicKey *pubk)
         case slhdsaKey:
             maxSigLen = MAX_SLH_DSA_SIGNATURE_LEN;
             break;
+        case mldsa65Ed25519Key:
+            maxSigLen = MLDSA65_ED25519_SIGNATURE_LEN;
+            break;
         default:
             PORT_SetError(SEC_ERROR_UNSUPPORTED_KEYALG);
             return 0;
@@ -308,6 +311,7 @@ sec_GetEncAlgFromSigAlg(SECOidTag sigAlg)
         case SEC_OID_SLH_DSA_SHAKE_192F:
         case SEC_OID_SLH_DSA_SHAKE_256S:
         case SEC_OID_SLH_DSA_SHAKE_256F:
+        case SEC_OID_MLDSA65_ED25519_SHA512:
             return sigAlg;
         /* we don't implement MD4 hashes */
         case SEC_OID_PKCS1_MD4_WITH_RSA_ENCRYPTION:
@@ -434,6 +438,12 @@ sec_GetCombinedMech(SECOidTag encalg, SECOidTag hashalg)
             /* make sure the hashAlg is rational */
             if ((hashalg == SEC_OID_UNKNOWN) || (hashalg == encalg)) {
                 return CKM_NISEC_SLH_DSA;
+            }
+            break;
+        case SEC_OID_MLDSA65_ED25519_SHA512:
+            /* make sure the hashAlg is rational */
+            if ((hashalg == SEC_OID_UNKNOWN) || (hashalg == encalg)) {
+                return CKM_NISEC_MLDSA65_ED25519;
             }
             break;
         default:
@@ -637,6 +647,7 @@ sec_DecodeSigAlg(const SECKEYPublicKey *key, SECOidTag sigAlg,
         case SEC_OID_SLH_DSA_SHAKE_192F:
         case SEC_OID_SLH_DSA_SHAKE_256S:
         case SEC_OID_SLH_DSA_SHAKE_256F:
+        case SEC_OID_MLDSA65_ED25519_SHA512:
             comboRequired = PR_TRUE;
             *hashalg = sigAlg;
             /* decode params to get the sign context and set (mechparamsp) */
@@ -1166,6 +1177,7 @@ vfy_VerifyDigest(const SECItem *digest, const SECKEYPublicKey *key,
                 break;
             case mldsaKey:
             case slhdsaKey:
+            case mldsa65Ed25519Key:
             default:
                 PORT_SetError(SEC_ERROR_UNSUPPORTED_KEYALG);
                 break;

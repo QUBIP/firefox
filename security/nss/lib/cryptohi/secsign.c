@@ -527,6 +527,9 @@ sec_DerSignData(PLArenaPool *arena, SECItem *result,
             case slhdsaKey:
                 algID = seckey_GetParameterSet(pk);
                 break;
+            case mldsa65Ed25519Key:
+                algID = SEC_OID_MLDSA65_ED25519_SHA512;
+                break;
             default:
                 algID = SEC_OID_UNKNOWN;
                 break;
@@ -611,7 +614,8 @@ SGN_Digest(SECKEYPrivateKey *privKey,
         return SECFailure;
     }
 
-    if (privKey->keyType == mldsaKey || privKey->keyType == slhdsaKey) {
+    if (privKey->keyType == mldsaKey || privKey->keyType == slhdsaKey ||
+        privKey->keyType == mldsa65Ed25519Key) {
         /* don't allow digest sign for mldsa. May be possible if mu
          * is enabled, in that case the hash must be the special mldsa
          * hash, which we don't have defined yet */
@@ -769,6 +773,9 @@ SEC_GetSignatureAlgorithmOidTag(KeyType keyType, SECOidTag hashAlgTag)
                     break;
             }
             break;
+        case mldsa65Ed25519Key:
+            sigTag = hashAlgTag;
+            break;
         case ecKey:
             switch (hashAlgTag) {
                 case SEC_OID_SHA1:
@@ -812,6 +819,8 @@ SEC_GetSignatureAlgorithmOidTagByKey(const SECKEYPrivateKey *privKey, const SECK
          * pass in the param set as the hash */
         if (keyType == mldsaKey || keyType == slhdsaKey) {
             hashAlgTag = seckey_GetParameterSet(privKey);
+        } else if (keyType == mldsa65Ed25519Key) {
+            hashAlgTag = SEC_OID_MLDSA65_ED25519_SHA512;
         }
     } else {
         /* the logic above should guarentee the following assert. */
@@ -824,6 +833,8 @@ SEC_GetSignatureAlgorithmOidTagByKey(const SECKEYPrivateKey *privKey, const SECK
             hashAlgTag = pubKey->u.mldsa.paramSet;
         } else if (keyType == slhdsaKey) {
             hashAlgTag = pubKey->u.slhdsa.paramSet;
+        } else if (keyType == mldsa65Ed25519Key) {
+            hashAlgTag = SEC_OID_MLDSA65_ED25519_SHA512;
         }
     }
     return SEC_GetSignatureAlgorithmOidTag(keyType, hashAlgTag);
