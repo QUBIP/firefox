@@ -1534,6 +1534,17 @@ SECU_PrintMLDSAPublicKey(FILE *out, SECKEYPublicKey *pk, char *m, int level)
     SECU_PrintInteger(out, &pk->u.mldsa.publicValue, "PublicValue", level + 1);
 }
 
+void
+SECU_PrintSLHDSAPublicKey(FILE *out, SECKEYPublicKey *pk, char *m, int level)
+{
+
+    SECU_Indent(out, level);
+    fprintf(out, "%s:\n", m);
+
+    SECU_PrintOidTag(out, pk->u.slhdsa.paramSet, "Parameter Set", level + 1);
+    SECU_PrintInteger(out, &pk->u.slhdsa.publicValue, "PublicValue", level + 1);
+}
+
 static void
 secu_PrintSubjectPublicKeyInfo(FILE *out, PLArenaPool *arena,
                                CERTSubjectPublicKeyInfo *i, char *msg, int level)
@@ -1561,6 +1572,10 @@ secu_PrintSubjectPublicKeyInfo(FILE *out, PLArenaPool *arena,
 
             case mldsaKey:
                 SECU_PrintMLDSAPublicKey(out, pk, "ML-DSA Public Key", level + 1);
+                break;
+
+            case slhdsaKey:
+                SECU_PrintSLHDSAPublicKey(out, pk, "SLH-DSA Public Key", level + 1);
                 break;
 
             case dhKey:

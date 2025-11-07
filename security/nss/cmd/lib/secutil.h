@@ -250,6 +250,9 @@ extern void SECU_PrintDSAPublicKey(FILE *out, SECKEYPublicKey *pk, char *m, int 
 /* Dump contents of a ML-DSA public key */
 extern void SECU_PrintMLDSAPublicKey(FILE *out, SECKEYPublicKey *pk, char *m, int level);
 
+/* Dump contents of a SLH-DSA public key */
+extern void SECU_PrintSLHDSAPublicKey(FILE *out, SECKEYPublicKey *pk, char *m, int level);
+
 /* Print the MD5 and SHA1 fingerprints of a cert */
 extern int SECU_PrintFingerprints(FILE *out, SECItem *derCert, char *m,
                                   int level);
