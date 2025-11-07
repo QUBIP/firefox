@@ -1012,7 +1012,7 @@ PK11_GetSlotList(CK_MECHANISM_TYPE type)
         case CKM_ML_DSA:
         case CKM_NISEC_ML_DSA:
             return &pk11_mldsaSlotList;
-        case CKM_SLH_DSA:
+        case CKM_NISEC_SLH_DSA:
             return &pk11_slhdsaSlotList;
         case CKM_MLDSA65_ED25519:
             return &pk11_mldsa65Ed25519SlotList;

@@ -599,6 +599,13 @@ PK11_SignatureLen(SECKEYPrivateKey *key)
             }
 
             return SECKEY_MLDSAOidParamsToLen(paramSet, SECKEYSignatureType);
+        case slhdsaKey:
+            paramSet = seckey_GetParameterSet(key);
+            if (paramSet == SEC_OID_UNKNOWN) {
+                break;
+            }
+
+            return SECKEY_SLHDSAOidParamsToLen(paramSet, SECKEYSignatureType);
         default:
             break;
     }

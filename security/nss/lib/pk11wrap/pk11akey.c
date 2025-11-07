@@ -105,6 +105,9 @@ pk11_getKeyTypeFromPKCS11KeyType(CK_KEY_TYPE pk11KeyType)
         case CKK_NISEC_ML_DSA:
             keyType = mldsaKey;
             break;
+        case CKK_NISEC_SLH_DSA:
+            keyType = slhdsaKey;
+            break;
         default:
             PORT_SetError(SEC_ERROR_BAD_KEY);
             break;
@@ -147,6 +150,9 @@ pk11_getPKCS11KeyTypeFromKeyType(KeyType keyType)
 #else
             pk11KeyType = CKK_ML_DSA;
 #endif
+            break;
+        case slhdsaKey:
+            pk11KeyType = CKK_NISEC_SLH_DSA;
             break;
         /* explicitly put unsupported keys here. The
          * compiler will  tell you when you need to
@@ -199,7 +205,7 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
     int signedcount = 0;
     unsigned int templateCount = 0;
     SECStatus rv;
-    CK_ML_DSA_PARAMETER_SET_TYPE paramSet;
+    CK_ULONG paramSet;
 
     /* if we already have an object in the desired slot, use it */
     if (!isToken && pubKey->pkcs11Slot == slot) {
@@ -417,10 +423,15 @@ PK11_ImportPublicKey(PK11SlotInfo *slot, SECKEYPublicKey *pubKey,
                 attrs++;
                 break;
             case slhdsaKey:
-                keyType = CKK_SLH_DSA;
+                keyType = CKK_NISEC_SLH_DSA;
                 PK11_SETATTRS(attrs, CKA_VERIFY, &cktrue, sizeof(CK_BBOOL));
                 attrs++;
-                PK11_SETATTRS(attrs, CKA_PARAMETER_SET, &pubKey->u.slhdsa.paramSet,
+                paramSet = SECKEY_GetSLHDSAPkcs11ParamSetByOidTag(pubKey->u.slhdsa.paramSet);
+                if (paramSet == CKP_INVALID_ID) {
+                    PORT_SetError(SEC_ERROR_BAD_KEY);
+                    return CK_INVALID_HANDLE;
+                }
+                PK11_SETATTRS(attrs, CKA_PARAMETER_SET, &paramSet,
                               sizeof(CK_SLH_DSA_PARAMETER_SET_TYPE));
                 attrs++;
                 PK11_SETATTRS(attrs, CKA_VALUE, pubKey->u.slhdsa.publicValue.data,
@@ -1019,6 +1030,7 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
                 break;
             break;
         case slhdsaKey:
+            value = attrs;
             PK11_SETATTRS(attrs, CKA_VALUE, NULL, 0);
             attrs++;
             slhdsaParams = attrs;
@@ -1030,7 +1042,7 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
             if (crv != CKR_OK)
                 break;
 
-            if ((keyClass != CKO_PUBLIC_KEY) || (pk11KeyType != CKK_SLH_DSA)) {
+            if ((keyClass != CKO_PUBLIC_KEY) || (pk11KeyType != CKK_NISEC_SLH_DSA)) {
                 crv = CKR_OBJECT_HANDLE_INVALID;
                 break;
             }
@@ -1039,7 +1051,8 @@ PK11_ExtractPublicKey(PK11SlotInfo *slot, KeyType keyType, CK_OBJECT_HANDLE id)
                 crv = CKR_OBJECT_HANDLE_INVALID;
                 break;
             }
-            pubKey->u.slhdsa.paramSet = *(CK_ML_DSA_PARAMETER_SET_TYPE *)slhdsaParams->pValue;
+            pubKey->u.mldsa.paramSet = SECKEY_GetSLHDSAPkcs11ParamSetByOidTag(
+                *(CK_ML_DSA_PARAMETER_SET_TYPE *)slhdsaParams->pValue);
 
             crv = pk11_Attr2SecItem(arena, value, &pubKey->u.slhdsa.publicValue);
             if (crv != CKR_OK)
@@ -1382,6 +1395,20 @@ pk11_loadPrivKeyWithFlags(PK11SlotInfo *slot, SECKEYPrivateKey *privKey,
             ap++;
             count++;
             break;
+        case slhdsaKey:
+            ap->type = CKA_PARAMETER_SET;
+            ap++;
+            count++;
+            ap->type = CKA_SEED;
+            ap++;
+            count++;
+            ap->type = CKA_VALUE;
+            ap++;
+            count++;
+            ap->type = CKA_SIGN;
+            ap++;
+            count++;
+            break;
         case ecKey:
         case edKey:
         case ecMontKey:
@@ -1623,6 +1650,7 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
     SECKEYDHParams *dhParams;
     CK_NSS_KEM_PARAMETER_SET_TYPE *kemParams;
     CK_ML_DSA_PARAMETER_SET_TYPE *mldsaParams;
+    CK_SLH_DSA_PARAMETER_SET_TYPE *slhdsaParams;
     CK_MECHANISM mechanism;
     CK_MECHANISM test_mech;
     CK_MECHANISM test_mech2;
@@ -1883,11 +1911,16 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             test_mech.mechanism = CKM_NISEC_ML_DSA;
             break;
         case CKM_NISEC_SLH_DSA_KEY_PAIR_GEN:
+            slhdsaParams = (CK_SLH_DSA_PARAMETER_SET_TYPE *)param;
             attrs = slhDsaPubTemplate;
+            PK11_SETATTRS(attrs,
+                          CKA_PARAMETER_SET,
+                          slhdsaParams,
+                          sizeof(CK_SLH_DSA_PARAMETER_SET_TYPE));
             attrs++;
             pubTemplate = slhDsaPubTemplate;
             keyType = slhdsaKey;
-            test_mech.mechanism = CKM_SLH_DSA;
+            test_mech.mechanism = CKM_NISEC_SLH_DSA;
             break;
         case CKM_MLDSA65_ED25519_KEYGEN:
             attrs = mlDsa65Ed25519Sha512PubTemplate;
@@ -1942,6 +1975,7 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
             case CKM_EDDSA:
             case CKM_ML_DSA:
             case CKM_NISEC_ML_DSA:
+            case CKM_NISEC_SLH_DSA:
                 mechanism_info.flags = CKF_SIGN | CKF_VERIFY;
                 break;
             case CKM_DH_PKCS_DERIVE:
@@ -2277,9 +2311,18 @@ SECKEY_SetPublicValue(SECKEYPrivateKey *privKey, const SECItem *publicValue)
             break;
         case slhdsaKey:
             pubKey.u.slhdsa.publicValue = *publicValue;
-            pubKey.u.slhdsa.size = 0;
-            rv = PK11_ReadAttribute(slot, privKeyID, CKA_VALUE,
-                                    arena, &pubKey.u.slhdsa.publicValue);
+            paramSet = PK11_ReadULongAttribute(slot, privKeyID,
+                                               CKA_PARAMETER_SET);
+            if (paramSet == CK_UNAVAILABLE_INFORMATION) {
+                PORT_SetError(SEC_ERROR_BAD_KEY);
+                break;
+            }
+            pubKey.u.slhdsa.paramSet = SECKEY_GetSLHDSAPkcs11ParamSetByOidTag(paramSet);
+            if (pubKey.u.slhdsa.paramSet == SEC_OID_UNKNOWN) {
+                PORT_SetError(SEC_ERROR_BAD_KEY);
+                break;
+            }
+            rv = SECSuccess;
             break;
         case mldsa65Ed25519Key:
             pubKey.u.mldsa65ed25519.publicValue = *publicValue;
