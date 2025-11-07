@@ -168,6 +168,20 @@ checkKeyParams(const SECAlgorithmID *sigAlgorithm, const SECKEYPublicKey *key)
                 PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
                 return SECFailure;
             }
+        case SEC_OID_SLH_DSA_SHAKE_128S:
+        case SEC_OID_SLH_DSA_SHAKE_128F:
+        case SEC_OID_SLH_DSA_SHAKE_192S:
+        case SEC_OID_SLH_DSA_SHAKE_192F:
+        case SEC_OID_SLH_DSA_SHAKE_256S:
+        case SEC_OID_SLH_DSA_SHAKE_256F:
+            if (key->keyType != slhdsaKey) {
+                PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
+                return SECFailure;
+            }
+            if (key->u.slhdsa.paramSet != sigAlg) {
+                PORT_SetError(SEC_ERROR_INVALID_ALGORITHM);
+                return SECFailure;
+            }
         default:
             return SECSuccess;
     }
