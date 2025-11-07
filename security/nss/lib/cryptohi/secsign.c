@@ -524,6 +524,9 @@ sec_DerSignData(PLArenaPool *arena, SECItem *result,
             case mldsaKey:
                 algID = seckey_GetParameterSet(pk);
                 break;
+            case slhdsaKey:
+                algID = seckey_GetParameterSet(pk);
+                break;
             default:
                 algID = SEC_OID_UNKNOWN;
                 break;
@@ -608,7 +611,7 @@ SGN_Digest(SECKEYPrivateKey *privKey,
         return SECFailure;
     }
 
-    if (privKey->keyType == mldsaKey) {
+    if (privKey->keyType == mldsaKey || privKey->keyType == slhdsaKey) {
         /* don't allow digest sign for mldsa. May be possible if mu
          * is enabled, in that case the hash must be the special mldsa
          * hash, which we don't have defined yet */
@@ -750,6 +753,22 @@ SEC_GetSignatureAlgorithmOidTag(KeyType keyType, SECOidTag hashAlgTag)
                     break;
             }
             break;
+        case slhdsaKey:
+            switch (hashAlgTag) {
+                case SEC_OID_SLH_DSA_SHAKE_128S:
+                case SEC_OID_SLH_DSA_SHAKE_128F:
+                case SEC_OID_SLH_DSA_SHAKE_192S:
+                case SEC_OID_SLH_DSA_SHAKE_192F:
+                case SEC_OID_SLH_DSA_SHAKE_256S:
+                case SEC_OID_SLH_DSA_SHAKE_256F:
+                    /* only accept known slhdsa values. For slhdsa, the hash must
+                     * match the underlying signature algorithm */
+                    sigTag = hashAlgTag;
+                    break;
+                default:
+                    break;
+            }
+            break;
         case ecKey:
             switch (hashAlgTag) {
                 case SEC_OID_SHA1:
@@ -791,7 +810,7 @@ SEC_GetSignatureAlgorithmOidTagByKey(const SECKEYPrivateKey *privKey, const SECK
         keyType = privKey->keyType;
         /* for mldsa, the hash has to match the paramset anyway, so
          * pass in the param set as the hash */
-        if (keyType == mldsaKey) {
+        if (keyType == mldsaKey || keyType == slhdsaKey) {
             hashAlgTag = seckey_GetParameterSet(privKey);
         }
     } else {
@@ -803,6 +822,8 @@ SEC_GetSignatureAlgorithmOidTagByKey(const SECKEYPrivateKey *privKey, const SECK
          * pass in the param set as the hash */
         if (keyType == mldsaKey) {
             hashAlgTag = pubKey->u.mldsa.paramSet;
+        } else if (keyType == slhdsaKey) {
+            hashAlgTag = pubKey->u.slhdsa.paramSet;
         }
     }
     return SEC_GetSignatureAlgorithmOidTag(keyType, hashAlgTag);

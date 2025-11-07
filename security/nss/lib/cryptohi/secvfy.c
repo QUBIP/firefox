@@ -192,6 +192,9 @@ checkedSignatureLen(const SECKEYPublicKey *pubk)
         case mldsaKey:
             maxSigLen = MAX_ML_DSA_SIGNATURE_LEN;
             break;
+        case slhdsaKey:
+            maxSigLen = MAX_SLH_DSA_SIGNATURE_LEN;
+            break;
         default:
             PORT_SetError(SEC_ERROR_UNSUPPORTED_KEYALG);
             return 0;
@@ -299,6 +302,12 @@ sec_GetEncAlgFromSigAlg(SECOidTag sigAlg)
         case SEC_OID_ML_DSA_44:
         case SEC_OID_ML_DSA_65:
         case SEC_OID_ML_DSA_87:
+        case SEC_OID_SLH_DSA_SHAKE_128S:
+        case SEC_OID_SLH_DSA_SHAKE_128F:
+        case SEC_OID_SLH_DSA_SHAKE_192S:
+        case SEC_OID_SLH_DSA_SHAKE_192F:
+        case SEC_OID_SLH_DSA_SHAKE_256S:
+        case SEC_OID_SLH_DSA_SHAKE_256F:
             return sigAlg;
         /* we don't implement MD4 hashes */
         case SEC_OID_PKCS1_MD4_WITH_RSA_ENCRYPTION:
@@ -414,6 +423,17 @@ sec_GetCombinedMech(SECOidTag encalg, SECOidTag hashalg)
 #else
                 return CKM_ML_DSA;
 #endif
+            }
+            break;
+        case SEC_OID_SLH_DSA_SHAKE_128S:
+        case SEC_OID_SLH_DSA_SHAKE_128F:
+        case SEC_OID_SLH_DSA_SHAKE_192S:
+        case SEC_OID_SLH_DSA_SHAKE_192F:
+        case SEC_OID_SLH_DSA_SHAKE_256S:
+        case SEC_OID_SLH_DSA_SHAKE_256F:
+            /* make sure the hashAlg is rational */
+            if ((hashalg == SEC_OID_UNKNOWN) || (hashalg == encalg)) {
+                return CKM_NISEC_SLH_DSA;
             }
             break;
         default:
@@ -611,6 +631,12 @@ sec_DecodeSigAlg(const SECKEYPublicKey *key, SECOidTag sigAlg,
         case SEC_OID_ML_DSA_44:
         case SEC_OID_ML_DSA_65:
         case SEC_OID_ML_DSA_87:
+        case SEC_OID_SLH_DSA_SHAKE_128S:
+        case SEC_OID_SLH_DSA_SHAKE_128F:
+        case SEC_OID_SLH_DSA_SHAKE_192S:
+        case SEC_OID_SLH_DSA_SHAKE_192F:
+        case SEC_OID_SLH_DSA_SHAKE_256S:
+        case SEC_OID_SLH_DSA_SHAKE_256F:
             comboRequired = PR_TRUE;
             *hashalg = sigAlg;
             /* decode params to get the sign context and set (mechparamsp) */
@@ -1139,6 +1165,7 @@ vfy_VerifyDigest(const SECItem *digest, const SECKEYPublicKey *key,
                 }
                 break;
             case mldsaKey:
+            case slhdsaKey:
             default:
                 PORT_SetError(SEC_ERROR_UNSUPPORTED_KEYALG);
                 break;
