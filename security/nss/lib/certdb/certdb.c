@@ -1234,6 +1234,9 @@ CERT_CheckKeyUsage(CERTCertificate *cert, unsigned int requiredUsage)
             case mldsaKey:
                 requiredUsage |= KU_DIGITAL_SIGNATURE;
                 break;
+            case slhdsaKey:
+                requiredUsage |= KU_DIGITAL_SIGNATURE;
+                break;
             case dhKey:
                 requiredUsage |= KU_KEY_AGREEMENT;
                 break;
