@@ -13,6 +13,11 @@
 #include "secmodt.h"
 #include "prclist.h"
 
+/* Define here sizes for MLDSA65_ED25519. No need for an external header */
+#define MLDSA65_ED25519_PUBLICKEY_LEN 1984
+#define MLDSA65_ED25519_PRIVATEKEY_LEN 64
+#define MLDSA65_ED25519_SIGNATURE_LEN 3373
+
 /*
 ** RFC 4055 Section 1.2 specifies three different RSA key types.
 **
@@ -215,7 +220,6 @@ typedef struct SECKEYSLHDSAPublicKeyStr SECKEYSLHDSAPublicKey;
 ** MLDSA65-ED25519 Public Key Structure
 */
 struct SECKEYMLDSA65ED25519PublicKeyStr {
-    int size;
     SECItem publicValue;
 };
 typedef struct SECKEYMLDSA65ED25519PublicKeyStr SECKEYMLDSA65ED25519PublicKey;

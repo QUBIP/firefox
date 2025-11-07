@@ -586,6 +586,7 @@ seckey_GetKeyType(SECOidTag tag)
 
         case SEC_OID_MLDSA65_ED25519_SHA512_PUBLIC_KEY:
             keyType = mldsa65Ed25519Key;
+            break;
 
         /* accommodate applications that hand us a signature type when they
          * should be handing us a cipher type */
@@ -879,7 +880,6 @@ seckey_ExtractPublicKey(const CERTSubjectPublicKeyInfo *spki)
     SECStatus rv;
     PLArenaPool *arena;
     SECOidTag tag;
-    SECOidData *oiddata;
 
     arena = PORT_NewArena(DER_DEFAULT_CHUNKSIZE);
     if (arena == NULL)
@@ -991,12 +991,6 @@ seckey_ExtractPublicKey(const CERTSubjectPublicKeyInfo *spki)
                 }
 
                 pubk->keyType = mldsa65Ed25519Key;
-                pubk->u.mldsa65ed25519.size = 0;
-
-                oiddata = SECOID_FindOIDByTag(tag);
-                if (!oiddata) {
-                    break;
-                }
 
                 rv = SECITEM_CopyItem(arena,
                                       &pubk->u.mldsa65ed25519.publicValue,
@@ -1481,7 +1475,7 @@ SECKEY_PublicKeyStrengthInBits(const SECKEYPublicKey *pubk)
                       8;
             break;
         case mldsa65Ed25519Key:
-            bitSize = 192;
+            bitSize = MLDSA65_ED25519_PUBLICKEY_LEN * 8;
             break;
         default:
             PORT_SetError(SEC_ERROR_INVALID_KEY);
@@ -1564,6 +1558,9 @@ SECKEY_PrivateKeyStrengthInBits(const SECKEYPrivateKey *privk)
                                                SECKEYPrivKeyType) *
                    8;
             break;
+        case mldsa65Ed25519Key:
+            bitSize = MLDSA65_ED25519_PRIVATEKEY_LEN * 8;
+            return bitSize;
         default:
             break;
     }
@@ -1604,6 +1601,8 @@ SECKEY_SignatureLen(const SECKEYPublicKey *pubk)
             return SECKEY_SLHDSAOidParamsToLen(pubk->u.slhdsa.paramSet,
                                                SECKEYSignatureType);
             break;
+        case mldsa65Ed25519Key:
+            return MLDSA65_ED25519_SIGNATURE_LEN;
         default:
             break;
     }
@@ -1753,7 +1752,6 @@ SECKEY_CopyPublicKey(const SECKEYPublicKey *pubk)
                                   &pubk->u.slhdsa.publicValue);
             break;
         case mldsa65Ed25519Key:
-            copyk->u.mldsa65ed25519.size = pubk->u.mldsa65ed25519.size;
             rv = SECITEM_CopyItem(arena, &copyk->u.mldsa65ed25519.publicValue,
                                   &pubk->u.mldsa65ed25519.publicValue);
             break;
@@ -1806,6 +1804,7 @@ SECKEY_EnforceKeySize(KeyType keyType, unsigned keyLength, SECErrorCodes error)
             break;
         case mldsaKey:
         case slhdsaKey:
+        case mldsa65Ed25519Key:
             return SECSuccess; /* mldsa handles key size policy
                                 * by having separate controls on
                                 * key params */
@@ -2030,18 +2029,15 @@ SECKEY_ConvertToPublicKey(SECKEYPrivateKey *privk)
             }
             return pubk;
         case mldsa65Ed25519Key:
-            rv = PK11_ReadAttribute(privk->pkcs11Slot, privk->pkcs11ID,
-                                    CKA_VALUE, arena, &pubk->u.mldsa65ed25519.publicValue);
-            if (rv != SECSuccess || pubk->u.mldsa65ed25519.publicValue.len == 0) {
-                pubKeyHandle = seckey_FindPublicKeyHandle(privk, pubk);
-                if (pubKeyHandle == CK_INVALID_HANDLE) {
-                    break;
-                }
-                rv = PK11_ReadAttribute(privk->pkcs11Slot, pubKeyHandle,
-                                        CKA_VALUE, arena, &pubk->u.mldsa65ed25519.publicValue);
-                if (rv != SECSuccess) {
-                    break;
-                }
+            pubKeyHandle = seckey_FindPublicKeyHandle(privk, pubk);
+            if (pubKeyHandle == CK_INVALID_HANDLE) {
+                break;
+            }
+            rv = PK11_ReadAttribute(privk->pkcs11Slot, pubKeyHandle,
+                                    CKA_VALUE, arena,
+                                    &pubk->u.mldsa65ed25519.publicValue);
+            if (rv != SECSuccess) {
+                break;
             }
             return pubk;
 
