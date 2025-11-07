@@ -102,6 +102,12 @@ tls_GetSignatureAlgorithmId(PLArenaPool *arena, SSLSignatureScheme scheme,
 
         /* special sig variants that aren't supported in TLS 1.3 or greater */
         case ssl_sig_rsa_pkcs1_sha1md5:
+        case ssl_sig_slhdsa_shake_128s:
+        case ssl_sig_slhdsa_shake_128f:
+        case ssl_sig_slhdsa_shake_192s:
+        case ssl_sig_slhdsa_shake_192f:
+        case ssl_sig_slhdsa_shake_256s:
+        case ssl_sig_slhdsa_shake_256f:
         case ssl_sig_none:
             break;
     }
