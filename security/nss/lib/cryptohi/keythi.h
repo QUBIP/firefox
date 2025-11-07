@@ -7,6 +7,7 @@
 #include "eccutil.h"
 #include "kyber.h"
 #include "ml_dsat.h"
+#include "slh_dsat.h"
 #include "plarena.h"
 #include "pkcs11t.h"
 #include "secmodt.h"
@@ -205,8 +206,7 @@ typedef struct SECKEYMLDSAPublicKeyStr SECKEYMLDSAPublicKey;
 ** SLH-DSA Public Key Structure
 */
 struct SECKEYSLHDSAPublicKeyStr {
-    CK_SLH_DSA_PARAMETER_SET_TYPE paramSet;
-    int size;
+    SECOidTag paramSet;
     SECItem publicValue;
 };
 typedef struct SECKEYSLHDSAPublicKeyStr SECKEYSLHDSAPublicKey;

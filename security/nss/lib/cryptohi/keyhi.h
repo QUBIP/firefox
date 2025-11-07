@@ -286,6 +286,14 @@ SECKEY_GetMLDSAPkcs11ParamSetByOidTag(SECOidTag tag);
 SECOidTag
 SECKEY_GetMLDSAOidTagByPkcs11ParamSet(CK_ML_DSA_PARAMETER_SET_TYPE paramSet);
 
+/* Maps an SLH-DSA OID tag to its corresponding PKCS#11's CKP_* parameter set */
+CK_SLH_DSA_PARAMETER_SET_TYPE
+SECKEY_GetSLHDSAPkcs11ParamSetByOidTag(SECOidTag tag);
+
+/* Maps a PKCS#11's CKP_* parameter set to its corresponding SLH-DSA OID tag */
+SECOidTag
+SECKEY_GetSLHDSAOidTagByPkcs11ParamSet(CK_SLH_DSA_PARAMETER_SET_TYPE paramSet);
+
 typedef enum {
     SECKEYPubKeyType = 1,
     SECKEYPrivKeyType,
@@ -293,19 +301,7 @@ typedef enum {
 } SECKEYSizeType;
 
 unsigned int SECKEY_MLDSAOidParamsToLen(SECOidTag oid, SECKEYSizeType type);
-
-/* Returns the SECOidTag given the SLH-DSA key parameter set. */
-SECOidTag
-SECKEY_GetSLHDSATagByParamSet(CK_SLH_DSA_PARAMETER_SET_TYPE paramSet);
-
-/*
- * Maps an SLH-DSA key parameter set to its corresponding key size in bits.
- * The returned key size reflects the claimed security level of the
- * parameter set, equivalent to that of a symmetric block cipher or hash
- * function with the same bit strength.
- */
-int
-SECKEY_SLHDSAParamsToKeySize(CK_SLH_DSA_PARAMETER_SET_TYPE paramSet);
+unsigned int SECKEY_SLHDSAOidParamsToLen(SECOidTag oid, SECKEYSizeType type);
 
 SEC_END_PROTOS
 
