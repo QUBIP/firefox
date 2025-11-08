@@ -576,6 +576,11 @@ ssl_GetCertificateAuthTypes(CERTCertificate *cert, SSLAuthType targetAuthType)
                 authTypes |= 1 << ssl_auth_mldsa;
             }
             break;
+        case SEC_OID_MLDSA65_ED25519_SHA512:
+            if (cert->keyUsage & KU_DIGITAL_SIGNATURE) {
+                authTypes |= 1 << ssl_auth_mldsa65_ed25519;
+            }
+            break;
 
         default:
             break;
@@ -742,6 +747,9 @@ ssl_CertSuitableForAuthType(CERTCertificate *cert, sslAuthTypeMask authTypes)
         case SEC_OID_ML_DSA_65:
         case SEC_OID_ML_DSA_87:
             mask |= 1 << ssl_auth_mldsa;
+            break;
+        case SEC_OID_MLDSA65_ED25519_SHA512:
+            mask |= 1 << ssl_auth_mldsa65_ed25519;
             break;
         default:
             break;
