@@ -186,6 +186,7 @@ loser:
     if (arena) {
         PORT_FreeArena(arena, PR_FALSE);
     }
+    newCtx.u.ptr = NULL;
     return newCtx; /* pointer already set to NULL by destroy */
 }
 
@@ -225,10 +226,12 @@ tls_DestroySignOrVerifyContext(tlsSignOrVerifyContext ctx)
     if (ctx.type == sig_sign) {
         if (ctx.u.sig) {
             SGN_DestroyContext(ctx.u.sig, PR_TRUE);
+            ctx.u.sig = NULL;
         }
     } else {
         if (ctx.u.vfy) {
             VFY_DestroyContext(ctx.u.vfy, PR_TRUE);
+            ctx.u.vfy = NULL;
         }
     }
 }
