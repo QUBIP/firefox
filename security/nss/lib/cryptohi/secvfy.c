@@ -707,6 +707,7 @@ vfy_ImportPublicKey(VFYContext *cx)
     }
     slot = PK11_GetBestSlotWithAttributes(cx->mech, CKF_VERIFY, 0, cx->wincx);
     if (slot == NULL) {
+        PORT_SetError(SEC_ERROR_NO_MODULE);
         return SECFailure; /* can't find a slot, fall back to
                             * normal processing */
     }
@@ -847,6 +848,14 @@ vfy_CreateContext(const SECKEYPublicKey *key, const SECItem *sig,
     cx->pkcs1RSADigestInfo = NULL;
     if (mech != CKM_INVALID_MECHANISM) {
         rv = vfy_ImportPublicKey(cx);
+        /* If importing these public keys fails, do not fall back to non-combined
+         * methods. This function assumes the required module is available from
+         * the start when handling these keys. */
+        if ((cx->key->keyType == mldsaKey ||
+            cx->key->keyType == mldsa65Ed25519Key) &&
+            rv != SECSuccess) {
+            goto loser;
+        }
         /* if we can't import the key, then we probably can't
          * support the requested combined mechanism, fallback
          * to the non-combined method */
