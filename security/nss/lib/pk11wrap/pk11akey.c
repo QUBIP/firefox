@@ -1636,7 +1636,6 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
     };
 
     CK_ATTRIBUTE mlDsa65Ed25519Sha512PubTemplate[] = {
-        { CKA_PARAMETER_SET, NULL, 0 },
         { CKA_TOKEN, NULL, 0 },
         { CKA_DERIVE, NULL, 0 },
         { CKA_WRAP, NULL, 0 },
@@ -1942,7 +1941,6 @@ PK11_GenerateKeyPairWithOpFlags(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
         case CKM_NISEC_MLDSA65_ED25519_KEY_PAIR_GEN:
             /* no attrs to be pushed */
             attrs = mlDsa65Ed25519Sha512PubTemplate;
-            attrs++;
             pubTemplate = mlDsa65Ed25519Sha512PubTemplate;
             keyType = mldsa65Ed25519Key;
             test_mech.mechanism = CKM_NISEC_MLDSA65_ED25519;
