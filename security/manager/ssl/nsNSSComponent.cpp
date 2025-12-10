@@ -1012,6 +1012,56 @@ void SetKyberPolicy() {
   }
 }
 
+/*
+ * Enable ML-DSA at the lowest NSS (SECOid) level for all signature uses and
+ * configure the required policy flags so ML-DSA can be selected during
+ * the TLS handshake.
+ */
+void SetMlDsaPolicy() {
+  if (StaticPrefs::security_tls_enable_mldsa()) {
+    /*
+     * Enable ML-DSA for all signature contexts at the NSS algorithm policy
+     * level. NSS_USE_ALG_IN_SIGNATURE expands to allow use in certificates,
+     * S/MIME, and any other signature operations.
+     *
+     * #define NSS_USE_ALG_IN_SIGNATURE (NSS_USE_ALG_IN_CERT_SIGNATURE | \
+     *                                   NSS_USE_ALG_IN_SMIME_SIGNATURE | \
+     *                                   NSS_USE_ALG_IN_ANY_SIGNATURE)
+     */
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_44, NSS_USE_ALG_IN_SIGNATURE, 0);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_65, NSS_USE_ALG_IN_SIGNATURE, 0);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_87, NSS_USE_ALG_IN_SIGNATURE, 0);
+    /*
+     * For TLS signature schemes, NSS requires both
+     * NSS_USE_ALG_IN_ANY_SIGNATURE and NSS_USE_ALG_IN_SSL_KX to be set.
+     *
+     * Although NSS_USE_ALG_IN_SSL_KX does not semantically apply to signature
+     * algorithms, the TLS policy checks expect this flag to be present in
+     * order to enable the algorithm during handshake negotiation.
+     *
+     * const PRUint32 kSSLSigSchemePolicy =
+     *    NSS_USE_ALG_IN_SSL_KX | NSS_USE_ALG_IN_ANY_SIGNATURE;
+     */
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_44, NSS_USE_ALG_IN_SSL_KX, 0);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_65, NSS_USE_ALG_IN_SSL_KX, 0);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_87, NSS_USE_ALG_IN_SSL_KX, 0);
+  } else {
+    /*
+     * Pure ML-DSA is currently disabled by default in NSS, and Firefox also
+     * sets security.tls.enable_mldsa to false by default. If NSS's default
+     * policies change in the future, this branch ensures that ML-DSA can still
+     * be explicitly disabled, rather than assuming it remains disabled by NSS.
+     */
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_44, 0, NSS_USE_ALG_IN_SIGNATURE);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_65, 0, NSS_USE_ALG_IN_SIGNATURE);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_87, 0, NSS_USE_ALG_IN_SIGNATURE);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_44, 0, NSS_USE_ALG_IN_SSL_KX);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_65, 0, NSS_USE_ALG_IN_SSL_KX);
+    NSS_SetAlgorithmPolicy(SEC_OID_ML_DSA_87, 0, NSS_USE_ALG_IN_SSL_KX);
+  }
+}
+
+
 nsresult CipherSuiteChangeObserver::Observe(nsISupports* /*aSubject*/,
                                             const char* aTopic,
                                             const char16_t* someData) {
@@ -1029,6 +1079,7 @@ nsresult CipherSuiteChangeObserver::Observe(nsISupports* /*aSubject*/,
     }
     SetDeprecatedTLS1CipherPrefs();
     SetKyberPolicy();
+    SetMlDsaPolicy();
     nsNSSComponent::DoClearSSLExternalAndInternalSessionCache();
   } else if (nsCRT::strcmp(aTopic, NS_XPCOM_SHUTDOWN_OBSERVER_ID) == 0) {
     Preferences::RemoveObserver(this, "security.");
@@ -2252,6 +2303,7 @@ nsresult InitializeCipherSuite() {
   NSS_OptionSet(NSS_RSA_MIN_KEY_SIZE, 512);
 
   SetKyberPolicy();
+  SetMlDsaPolicy();
 
   // Observe preference change around cipher suite setting.
   return CipherSuiteChangeObserver::StartObserve();

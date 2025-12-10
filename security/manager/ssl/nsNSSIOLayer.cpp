@@ -53,6 +53,7 @@
 #include "sslerr.h"
 #include "sslexp.h"
 #include "sslproto.h"
+#include "sslt.h"
 #include "zlib.h"
 #include "brotli/decode.h"
 #include "zstd/zstd.h"
@@ -1301,9 +1302,6 @@ static PRFileDesc* nsSSLIOLayerImportFD(PRFileDesc* fd,
 // here. See NOTE at SSL_SignatureSchemePrefSet call site.
 static const SSLSignatureScheme sEnabledSignatureSchemes[] = {
     ssl_sig_mldsa65_ed25519,
-    ssl_sig_mldsa87,
-    ssl_sig_mldsa65,
-    ssl_sig_mldsa44,
     ssl_sig_ecdsa_secp256r1_sha256,
     ssl_sig_ecdsa_secp384r1_sha384,
     ssl_sig_ecdsa_secp521r1_sha512,
@@ -1681,10 +1679,25 @@ static nsresult nsSSLIOLayerSetOptions(PRFileDesc* fd, bool forSTARTTLS,
   // is properly rejected. NSS will not advertise PKCS1 or RSAE schemes (which
   // the |ssl_sig_rsa_pss_*| defines alias, meaning we will not currently accept
   // any RSA DC.
-  if (SECSuccess !=
-      SSL_SignatureSchemePrefSet(fd, sEnabledSignatureSchemes,
-                                 std::size(sEnabledSignatureSchemes))) {
-    return NS_ERROR_FAILURE;
+  if (StaticPrefs::security_tls_enable_mldsa() &&
+      range.max >= SSL_LIBRARY_VERSION_TLS_1_3) {
+    std::vector<SSLSignatureScheme> sigSchemes(std::begin(sEnabledSignatureSchemes),
+                                               std::end(sEnabledSignatureSchemes));
+    sigSchemes.push_back(ssl_sig_mldsa44);
+    sigSchemes.push_back(ssl_sig_mldsa65);
+    sigSchemes.push_back(ssl_sig_mldsa87);
+    if (SECSuccess != SSL_SignatureSchemePrefSet(fd,
+                                                 sigSchemes.data(),
+                                                 sigSchemes.size())) {
+      return NS_ERROR_FAILURE;
+    }
+  } else {
+    /* Fallback to default enabled signature schemes */
+    if (SECSuccess !=
+        SSL_SignatureSchemePrefSet(fd, sEnabledSignatureSchemes,
+                                   std::size(sEnabledSignatureSchemes))) {
+      return NS_ERROR_FAILURE;
+    }
   }
 
   bool enabled = StaticPrefs::security_ssl_enable_ocsp_stapling();

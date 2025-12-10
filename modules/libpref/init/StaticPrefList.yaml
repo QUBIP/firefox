@@ -17430,6 +17430,18 @@
   mirror: always
   rust: true
 
+# Controls whether pure ML-DSA signature algorithms are enabled for TLS and
+# certificate signatures (for verifying certificate chains).
+# When true, Firefox explicitly enables ML-DSA at the NSS algorithm-policy
+# level (SECOid) and at the TLS sigalg-policy level.
+# When false (the default), Firefox explicitly disables ML-DSA via NSS
+# policies, rather than relying on NSS defaults, to remain robust if
+# NSS policy defaults change in the future.
+- name: security.tls.enable_mldsa
+  type: RelaxedAtomicBool
+  value: false
+  mirror: always
+
 - name: security.tls.client_hello.send_p256_keyshare
   type: RelaxedAtomicBool
   value: @IS_NOT_NIGHTLY_BUILD@
