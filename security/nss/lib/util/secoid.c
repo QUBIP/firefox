@@ -2230,6 +2230,11 @@ SECOID_Init(void)
         xOids[SEC_OID_PKCS5_PBE_WITH_MD5_AND_DES_CBC].notPolicyFlags = ~NSS_USE_ALG_IN_PKCS12_DECRYPT;
     }
 
+    /* Disable ML-DSA by default for any possible use case */
+    xOids[SEC_OID_ML_DSA_44].notPolicyFlags = ~0;
+    xOids[SEC_OID_ML_DSA_65].notPolicyFlags = ~0;
+    xOids[SEC_OID_ML_DSA_87].notPolicyFlags = ~0;
+
     /* turn off NSS_USE_POLICY_IN_SSL by default */
     xOids[SEC_OID_APPLY_SSL_POLICY].notPolicyFlags = NSS_USE_POLICY_IN_SSL;
     /* turn off TLS REQUIRE EMS by default */
