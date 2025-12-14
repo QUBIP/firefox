@@ -1074,7 +1074,9 @@ void HandshakeCallback(PRFileDesc* fd, void* client_data) {
           glean::ssl::auth_ecdsa_curve_full.AccumulateSingleSample(
               ECCCurve(channelInfo.authKeyBits));
           break;
-        case ssl_auth_mldsa:
+        case ssl_auth_mldsa44:
+        case ssl_auth_mldsa65:
+        case ssl_auth_mldsa87:
           /* TODO: add auth_mldsa_key_size_full in ssl/metrics.yaml
           glean::ssl::auth_mldsa_key_size_full.AccumulateSingleSample(
               NonECCKeySize(channelInfo.authKeyBits)); */
