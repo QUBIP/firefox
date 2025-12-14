@@ -209,9 +209,11 @@ typedef enum {
     ssl_auth_rsa_sign = 7,   /* RSA signing with an rsaEncryption key. */
     ssl_auth_rsa_pss = 8,    /* RSA signing with a PSS key. */
     ssl_auth_psk = 9,
-    ssl_auth_mldsa = 10,
-    ssl_auth_mldsa65_ed25519 = 11,
-    ssl_auth_tls13_any = 12,
+    ssl_auth_mldsa44 = 10,
+    ssl_auth_mldsa65 = 11,
+    ssl_auth_mldsa87 = 12,
+    ssl_auth_mldsa65_ed25519 = 13,
+    ssl_auth_tls13_any = 14,
     ssl_auth_size /* number of authentication types */
 } SSLAuthType;
 

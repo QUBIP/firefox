@@ -368,9 +368,13 @@ static const CK_MECHANISM_TYPE auth_alg_defs[] = {
     CKM_RSA_PKCS_PSS,      /* ssl_auth_rsa_pss */
     CKM_HKDF_DATA,         /* ssl_auth_psk (just check for HKDF) */
 #ifndef DISABLE_QUBIP_CHANGES
-    CKM_NISEC_ML_DSA,      /* ssl_auth_mldsa */
+    CKM_NISEC_ML_DSA,      /* ssl_auth_mldsa44 */
+    CKM_NISEC_ML_DSA,      /* ssl_auth_mldsa65 */
+    CKM_NISEC_ML_DSA,      /* ssl_auth_mldsa87 */
 #else
-    CKM_ML_DSA,            /* ssl_auth_mldsa */
+    CKM_ML_DSA,            /* ssl_auth_mldsa44 */
+    CKM_ML_DSA,            /* ssl_auth_mldsa65 */
+    CKM_ML_DSA,            /* ssl_auth_mldsa87 */
 #endif
     CKM_NISEC_MLDSA65_ED25519, /* ssl_auth_mldsa65_ed25519 */
     CKM_INVALID_MECHANISM  /* ssl_auth_tls13_any */
@@ -931,8 +935,10 @@ ssl_HasCert(const sslSocket *ss, PRUint16 maxVersion, SSLAuthType authType)
     }
 
     if (maxVersion < SSL_LIBRARY_VERSION_TLS_1_3 &&
-        (authType == ssl_auth_mldsa ||
-        authType == ssl_auth_mldsa65_ed25519)) {
+        (authType == ssl_auth_mldsa44 ||
+         authType == ssl_auth_mldsa65 ||
+         authType == ssl_auth_mldsa87 ||
+         authType == ssl_auth_mldsa65_ed25519)) {
         return PR_TRUE;
     }
 
@@ -4545,6 +4551,12 @@ ssl3_AuthTypeToOID(SSLAuthType authType)
             return SEC_OID_ANSIX962_EC_PUBLIC_KEY;
         case ssl_auth_dsa:
             return SEC_OID_ANSIX9_DSA_SIGNATURE;
+        case ssl_auth_mldsa44:
+            return SEC_OID_ML_DSA_44;
+        case ssl_auth_mldsa65:
+            return SEC_OID_ML_DSA_65;
+        case ssl_auth_mldsa87:
+            return SEC_OID_ML_DSA_87;
         default:
             break;
     }
@@ -4895,12 +4907,12 @@ ssl_IsSupportedSignatureScheme(SSLSignatureScheme scheme)
         case ssl_sig_dsa_sha384:
         case ssl_sig_dsa_sha512:
         case ssl_sig_ecdsa_sha1:
-            return ssl_SchemePolicyOK(scheme, kSSLSigSchemePolicy);
-            break;
-
         case ssl_sig_mldsa44:
         case ssl_sig_mldsa65:
         case ssl_sig_mldsa87:
+            return ssl_SchemePolicyOK(scheme, kSSLSigSchemePolicy);
+            break;
+
         case ssl_sig_mldsa65_ed25519:
             return PR_TRUE;
             break;
@@ -5014,9 +5026,11 @@ ssl_SignatureSchemeToAuthType(SSLSignatureScheme scheme)
         case ssl_sig_dsa_sha512:
             return ssl_auth_dsa;
         case ssl_sig_mldsa44:
+            return ssl_auth_mldsa44;
         case ssl_sig_mldsa65:
+            return ssl_auth_mldsa65;
         case ssl_sig_mldsa87:
-            return ssl_auth_mldsa;
+            return ssl_auth_mldsa87;
         case ssl_sig_mldsa65_ed25519:
             return ssl_auth_mldsa65_ed25519;
 
